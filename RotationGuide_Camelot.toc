@@ -29,6 +29,7 @@ Core/Engine.lua
 Core/Custom.lua
 Core/State.lua
 Core/Display.lua
+Core/Guide.lua
 Data/Warrior.lua
 Data/Rogue.lua
 Data/Hunter.lua
@@ -38,8 +39,11 @@ Data/Priest.lua
 Data/Paladin.lua
 Data/Shaman.lua
 Data/Druid.lua
+Data/Guide.lua
+Data/Talents.lua
 Core/API.lua
 UI/About.lua
 UI/Options.lua
 UI/Editor.lua
+UI/Guide.lua
 Core/Init.lua

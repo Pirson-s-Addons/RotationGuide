@@ -113,6 +113,7 @@ local function LoadRotation()
     ns.State.CacheSpellbook()
     ns.State.SetTracking(ns.Engine.TrackIndex(ns.Engine.Join(rules or {}, heals)))
     ns.Display.Refresh()
+    ns.Guide.Refresh() -- talentos o hechizos nuevos con la guia abierta
 end
 ns.LoadRotation = LoadRotation
 
@@ -222,6 +223,8 @@ SlashCmdList.ROTATIONGUIDE = function(message)
         Print(ns.db.healAt > 0 and format(L.HEAL_AT, ns.db.healAt) or L.HEAL_OFF)
     elseif command == "editor" then
         ns.Editor.Open()
+    elseif command == "guide" or command == "guia" then
+        ns.Guide.Open()
     elseif command == "status" then
         local points = ns.TabPoints(1) .. "/" .. ns.TabPoints(2) .. "/" .. ns.TabPoints(3)
         Print(format(L.STATUS, ns.class or "?", ns.specName or L.NO_ROTATION, points, ns.State.Targets()))
