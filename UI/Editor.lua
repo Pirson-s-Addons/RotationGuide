@@ -239,6 +239,9 @@ local function SpellTooltip(self)
     GameTooltip:Show()
 end
 
+-- UI/Guide.lua usa las mismas piezas
+ns.Widgets = { Backdrop = Backdrop, Button = Button, SpellIcon = SpellIcon, SpellTooltip = SpellTooltip }
+
 -- ------------------------------------------
 -- Ventanas emergentes: confirmar y pedir un nombre
 -- ------------------------------------------

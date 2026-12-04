@@ -45,6 +45,7 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 
 - Hace brillar el hechizo en las barras de Blizzard (también la de posturas: auras de paladín, posturas de guerrero, formas de druida, sigilo) y lo muestra en un icono que puedes mover.
 - Elige la rotación de la rama de talentos donde tienes más puntos.
+- **Guía para nuevos jugadores** (`/rg guide`, o el botón de *Opciones > AddOns > Rotation Guide > General*): cómo se juega tu rama, qué poner en tus barras de acción 1 y 2 (solo los hechizos que conoces, raciales incluidas; los arrastras directamente a tu barra) y por qué va cada paso de la rotación donde va. Las builds de talentos llegarán pronto.
 - **Tu propia rotación**: en *Opciones > AddOns > Rotation Guide > Mi rotación* (o `/rg editor`) creas perfiles por rama con los hechizos de tu libro, los ordenas y eliges cuándo se usa cada uno. **Exportar** te da un código para compartirlo; **Importar** guarda el de un amigo como un perfil nuevo sin tocar el tuyo, y cambias de perfil cuando quieras.
 - Solo propone hechizos que conoces, y siempre el rango más alto.
 - Esquiva los datos de combate ocultos de Forever: lleva la cuenta de tus DoTs, buffs y tótems a partir de lo que lanzas.
@@ -62,6 +63,7 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 | `/rg lock` · `/rg reset` | Bloquea el icono (Mayús + arrastrar lo mueve) / lo devuelve a su sitio |
 | `/rg heal 40` | Umbral del aviso de cura en % (`/rg heal 0` lo desactiva) |
 | `/rg status` | Clase, rotación, puntos por rama y enemigos contados |
+| `/rg guide` | Abre la guía: cómo se juega tu rama, qué poner en tus barras y por qué |
 | `/rg editor` | Abre el editor de rotaciones y perfiles |
 
 ## Instalación

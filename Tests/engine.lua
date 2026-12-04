@@ -151,5 +151,69 @@ check(again[1].conditions.dur ~= 999 and again[1].conditions.missing[1] ~= 0, "A
 check(api.GetSpecs("WARRIOR")[3].solo == 1 and api.GetRotation("NOPE", 1) == nil, "API: specs y clase inexistente")
 check(#api.GetHeals("PRIEST") == 4, "API: curas")
 
+-- Guia: textos, explicaciones y barras
+load("Locales/enUS.lua")
+load("Data/Guide.lua")
+load("Data/Talents.lua")
+load("Core/Guide.lua")
+local Guide, L = ns.Guide, ns.L
+for class, list in pairs(ns.Rotations) do
+    -- Cada {id} del resumen tiene que salir en las reglas de su clase (pilla erratas)
+    local ids = {}
+    local function Collect(rule)
+        for _, value in pairs(rule) do
+            if type(value) == "number" then ids[value] = true end
+            if type(value) == "table" then for _, id in ipairs(value) do ids[id] = true end end
+        end
+    end
+    for _, spec in ipairs(list) do for _, rule in ipairs(spec.rules) do Collect(rule) end end
+    for _, rule in ipairs(ns.Heals[class]) do Collect(rule) end
+    for index = 1, 3 do
+        local text = ns.GuideText[class] and ns.GuideText[class][index]
+        check(text and text.en and text.es, class .. " rama " .. index .. ": falta el resumen en/es")
+        for _, lang in ipairs({ "en", "es" }) do
+            for id in ((text or {})[lang] or ""):gmatch("{(%d+)}") do
+                check(ids[tonumber(id)], class .. " rama " .. index .. " " .. lang .. ": {" .. id .. "} no esta en sus reglas")
+            end
+        end
+    end
+end
+for class, specs in pairs(ns.Talents) do
+    for index, build in pairs(specs) do
+        check(ns.Rotations[class] and ns.Rotations[class][index], "Talents: " .. class .. " " .. index .. " no existe")
+        for n, talent in ipairs(build) do
+            check(type(talent.spell) == "number" and type(talent.points) == "number" and talent.points >= 1,
+                "Talents: " .. class .. " " .. index .. " entrada " .. n)
+        end
+    end
+end
+
+ns.State.Known = function(id) return id < 100 and id or nil end
+check(Guide.Summary("WARRIOR", 1):find("spell2457", 1, true), "Guide: el resumen cambia {id} por el nombre")
+check(Guide.Explain({ spell = 1 }) == L.WHY_ALWAYS, "Guide: sin condiciones")
+local why = Guide.Explain({ spell = 1, cp = 5, elite = true, has = 7, hasStacks = 3 })
+check(why:find(string.format(L.WHY_CP, 5), 1, true) and why:find(L.WHY_ELITE, 1, true)
+    and why:find(string.format(L.WHY_PROC_STACKS, "spell7", 3), 1, true), "Guide: explicacion con varias condiciones")
+
+local steps = Guide.Steps({ { spell = 20572, elite = true }, { spell = 1 }, { spell = 1 }, { spell = 1, aoe = 2 }, { spell = 500 } })
+check(#steps == 3 and steps[1].spell == 1 and steps[3].spell == 500 and not steps[3].known,
+    "Guide: pasos sin repetir, racial ajena fuera, no aprendido dentro")
+
+local groups = Guide.Bars({ { spell = 1, aoe = 2 }, { spell = 2 }, { spell = 1 }, { spell = 3, elite = true },
+    { spell = 4, ooc = true }, { spell = 500 } }, { { spell = 5 } })
+local bars = groups[1] and groups[1].bars
+check(#groups == 1 and groups[1].form == false and #bars == 2, "Guide: un grupo sin formas, dos barras")
+check(bars[1][1] == 1 and bars[1][2] == 2 and #bars[1] == 2, "Guide: barra 1 = rotacion (area que tambien es relleno)")
+check(bars[2][1] == 3 and bars[2][2] == 4 and bars[2][3] == 5 and #bars[2] == 3, "Guide: barra 2 = cooldowns, buffs, defensivos; lo desconocido fuera")
+check(#Guide.Bars({ { spell = 1, ifUnknown = 2 }, { spell = 2 } })[1].bars[1] == 1, "Guide: lo sustituido no va a la barra")
+local many = {}
+for id = 1, 14 do many[id] = { spell = id } end
+local long = Guide.Bars(many)[1].bars
+check(#long == 2 and #long[1] == 12 and #long[2] == 2, "Guide: barras de 12")
+local druid = Guide.Bars({ { spell = 1, form = 0, ooc = true }, { spell = 2, form = 1 }, { spell = 3, form = 8 }, { spell = 4, form = 5 } },
+    { { spell = 5 } })
+check(#druid == 3 and druid[1].form == 1 and druid[2].form == 5 and druid[3].form == 0, "Guide: grupos por forma, combate primero")
+check(#druid[2].bars[1] == 2 and druid[2].bars[2][1] == 5 and druid[3].bars[1][2] == 5, "Guide: oso y oso temible juntos; sin forma en todas")
+
 print(fails == 0 and ("ENGINE OK (" .. specs .. " ramas)") or (fails .. " fallos"))
 os.exit(fails == 0 and 0 or 1)

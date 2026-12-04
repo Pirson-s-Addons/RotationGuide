@@ -229,6 +229,12 @@ local function CreateGeneral()
         Apply()
     end)
 
+    local guide = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    guide:SetSize(180, 26)
+    guide:SetPoint("LEFT", reset, "RIGHT", 8, 0)
+    guide:SetText(L.GUIDE_OPEN)
+    guide:SetScript("OnClick", function() ns.Guide.Open() end)
+
     return panel
 end
 
@@ -240,6 +246,7 @@ local root = ns.CreateAbout({
     commands = {
         { "/rg", L.CMD_OPEN },
         { "/rg toggle", L.CMD_TOGGLE },
+        { "/rg guide", L.CMD_GUIDE },
         { "/rg editor", L.CMD_EDITOR },
         { "/rg single", L.CMD_SINGLE },
         { "/rg heal <%>", L.CMD_HEAL },
