@@ -7,15 +7,18 @@ ns.Heals = ns.Heals or {}
 local BANES  = { 980, 603, 1225228 }                     -- Agony, Doom, Havoc
 local CURSES = { 440892, 702, 704, 1714, 18223 }         -- Elements, Weakness, Recklessness, Tongues, Exhaustion
 
-local TAP        = { spell = 1454, lowMana = true }                    -- Life Tap
+-- Segun las guias de rotacion de Wowhead (WoW Forever, parche 1.60.1)
+local TAP        = { spell = 1454, lowMana = true }                    -- Life Tap (en el hueco antes de renovar)
 local CORRUPTION = { spell = 172, missing = true, dur = 18 }           -- Corruption
 local IMMOLATE   = { spell = 348, missing = true, dur = 15 }           -- Immolate
+-- Perdicion: Fatalidad en peleas de un minuto o mas (elites); si no, Amplificar + Agonia
 local DOOM       = { spell = 603, missing = BANES, dur = 60, elite = true } -- Bane of Doom
+local AMPLIFY    = { spell = 18288, missing = BANES, dur = 0 }               -- Amplify Curse (para la Agonia)
 local AGONY      = { spell = 980, missing = BANES, dur = 24 }          -- Bane of Agony
-local ELEMENTS   = { spell = 440892, missing = CURSES, dur = 300 }     -- Curse of the Elements
+local ELEMENTS   = { spell = 440892, missing = CURSES, dur = 300 }     -- Curse of the Elements (si no te asignan otra)
+local SEARING    = { spell = 5676, aura = 1293695, missing = true, dur = 10 } -- Searing Pain (Demonic Brand)
 local HELLFIRE   = { spell = 1949, aoe = 3, melee = true }             -- Hellfire
 local RAIN       = { spell = 5740, aoe = 3 }                           -- Rain of Fire
-local DRAIN      = { spell = 689 }                                     -- Drain Life
 local BOLT       = { spell = 686 }                                     -- Shadow Bolt
 local RACIALS = {
     { spell = 20572, elite = true },                                   -- Blood Fury
@@ -36,52 +39,55 @@ local function Pets(...)
     return list
 end
 local VOIDWALKER, IMP, SUCCUBUS, INCUBUS = 697, 688, 712, 713
+local WRACK = 1316697
 
 ns.Rotations.WARLOCK = {
-    [1] = { name = "Affliction", rules = ns.Engine.Join(PREP, Pets(SUCCUBUS, INCUBUS, VOIDWALKER, IMP), {
-        TAP,
-    }, RACIALS, {
-        { spell = 18288 },                                      -- Amplify Curse
-        DOOM, AGONY,
+    -- Build de Wrack: Agonia siempre (Wrack no acelera Fatalidad) y Wrack de relleno.
+    -- Sin Wrack (build SM Ruin): Fatalidad en elites, Inmolar y Descarga de relleno.
+    [1] = { name = "Affliction", rules = ns.Engine.Join(PREP, Pets(SUCCUBUS, INCUBUS, VOIDWALKER, IMP),
+        RACIALS, {
+        { spell = 603, missing = BANES, dur = 60, elite = true, ifUnknown = WRACK }, -- Bane of Doom (SM Ruin)
+        AMPLIFY, AGONY,
+        ELEMENTS,
         CORRUPTION,
         { spell = 18265, missing = true, dur = 30 },            -- Siphon Life
-        ELEMENTS,
-        IMMOLATE,
-        { spell = 686, has = 17941 },                           -- Shadow Bolt (Shadow Trance)
+        { spell = 348, missing = true, dur = 15, ifUnknown = WRACK }, -- Immolate (SM Ruin)
+        { spell = 686, has = 17941 },                           -- Shadow Bolt (Shadow Trance: instantanea)
         HELLFIRE, RAIN,
-        { spell = 1316697 },                                    -- Wrack (acelera los DoTs)
-        DRAIN,
+        TAP,
+        { spell = WRACK },                                      -- Wrack (acelera los DoTs)
         BOLT,
     }) },
+    -- Marca demoniaca siempre puesta; Fuego de alma solo con Decimacion
     [2] = { name = "Demonology", rules = ns.Engine.Join(PREP, Pets(SUCCUBUS, INCUBUS, VOIDWALKER, IMP), {
         { spell = 19028, ooc = true, on = "player", missing = true }, -- Soul Link
-        TAP,
     }, RACIALS, {
-        { spell = 5676, aura = 1293695, missing = true, dur = 10 }, -- Searing Pain (Demonic Brand)
-        { spell = 6353, has = 440873 },                         -- Soul Fire (Decimation)
-        DOOM, AGONY,
-        CORRUPTION,
+        SEARING,
+        DOOM, AMPLIFY, AGONY,
         ELEMENTS,
         IMMOLATE,
+        { spell = 6353, has = 440873 },                         -- Soul Fire (Decimation)
+        CORRUPTION,
         HELLFIRE, RAIN,
-        DRAIN,
+        TAP,
         BOLT,
     }) },
-    -- Diablillo en grupo (Pacto de sangre); en solitario, Sayaad
+    -- Diablillo en grupo (Pacto de sangre); en solitario, Sayaad.
+    -- Conflagrar y Quemadura de las Sombras en cuanto esten listas (con Sombra y llama
+    -- Conflagrar deja el Inmolar y Quemadura devuelve el fragmento)
     [3] = { name = "Destruction", rules = ns.Engine.Join(PREP,
         { { spell = IMP, ooc = true, noPet = true, group = true } },
-        Pets(SUCCUBUS, INCUBUS, VOIDWALKER, IMP), {
-        TAP,
-    }, RACIALS, {
-        IMMOLATE,
-        -- Consume Inmolar: dur 0 lo da por gastado en el rastreo propio
-        { spell = 1293817, aura = 348, dur = 0 },               -- Conflagrate
-        DOOM, AGONY,
+        Pets(SUCCUBUS, INCUBUS, VOIDWALKER, IMP),
+        RACIALS, {
+        DOOM, AMPLIFY, AGONY,
         ELEMENTS,
+        IMMOLATE,
         CORRUPTION,
-        { spell = 17877, elite = true },                        -- Shadowburn (gasta fragmento: solo elites)
+        { spell = 18932 },                                      -- Conflagrate
+        { spell = 17877 },                                      -- Shadowburn
         HELLFIRE, RAIN,
-        { spell = 412758 },                                     -- Incinerate
+        TAP,
+        { spell = 1293813 },                                    -- Incinerate
         BOLT,
     }) },
 }

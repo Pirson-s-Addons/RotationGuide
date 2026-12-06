@@ -28,33 +28,41 @@ local function Prep(aura, blessing)
 end
 local MIGHT, WISDOM = 19740, 19742  -- Blessing of Might / Wisdom
 
+-- Segun las guias de rotacion de Wowhead (WoW Forever)
 ns.Rotations.PALADIN = {
+    -- Dano: Choque sagrado, Juicio, Golpe sagrado y Consagracion contra grupos
     [1] = { name = "Holy", rules = ns.Engine.Join(Prep(465, WISDOM), {
         RIGHTEOUS,
-        HAMMER,
         { spell = 1311606 },                                    -- Holy Shock
         JUDGEMENT,
         HOLY_STRIKE,
+        HAMMER,
         { spell = 26573, aoe = 2 },                             -- Consecration
     }) },
+    -- Sello de furia; Juicio, Consagracion, Choque sagrado, Escudo sagrado y Golpe sagrado
     [2] = { name = "Protection", solo = 3, rules = ns.Engine.Join(Prep(465, MIGHT), {
         { spell = 25780, group = true, on = "player", missing = true, dur = 1800 }, -- Righteous Fury
         FURY,
         RIGHTEOUS,
-        { spell = 20925, on = "player", missing = true, dur = 10 }, -- Holy Shield
         JUDGEMENT,
         { spell = 1310994 },                                    -- Swift Judgement (reinicia Juicio)
-        HOLY_STRIKE,
         { spell = 26573 },                                      -- Consecration
-        HAMMER,
+        { spell = 1311606 },                                    -- Holy Shock
+        { spell = 20925, on = "player", missing = true, dur = 10 }, -- Holy Shield
+        HOLY_STRIKE,
+        { spell = 24275, single = true },                       -- Hammer of Wrath
     }) },
+    -- Sello de mando (Rectitud hasta aprenderlo); Juicio, Consagracion contra grupos,
+    -- Martillo de colera y Golpe sagrado. Shockadin: Favor divino y Choque sagrado
     [3] = { name = "Retribution", rules = ns.Engine.Join(Prep(7294, MIGHT), {
         COMMAND,
         RIGHTEOUS,
-        HAMMER,
-        HOLY_STRIKE,
         JUDGEMENT,
         { spell = 26573, aoe = 2 },                             -- Consecration
+        HAMMER,
+        HOLY_STRIKE,
+        { spell = 20216 },                                      -- Divine Favor (Shockadin)
+        { spell = 1311606 },                                    -- Holy Shock (Shockadin)
     }) },
 }
 

@@ -16,6 +16,7 @@ local DEFAULTS = {
     keybindPos = "BOTTOMRIGHT",
     iconSize = 48,
     healAt = 40,
+    spellbookTab = true,
     point = { "CENTER", "CENTER", 0, -180 },
 }
 ns.DEFAULTS = DEFAULTS
@@ -35,11 +36,12 @@ end
 -- Sombras se detectara como Disciplina.
 -- WoW Forever: los talentos son un arbol C_Traits y cada rama es un grupo del
 -- arbol con sus puntos gastados (lo mismo que pinta la ventana de talentos).
--- Devuelve los puntos de la rama o nil si el cliente no lo soporta.
-local function TraitPoints(tab)
+-- Ramas del arbol en orden ({ groupID, displayName, icon... }) y su configID; nil si
+-- el cliente no tiene C_Traits. La guia saca de aqui el icono de cada rama.
+local function TraitGroups()
     if not (C_Traits and C_Traits.GetGroupDisplayInfoByTreeID and C_SpecializationInfo
         and C_SpecializationInfo.GetCombatConfigIDForSpecGroup) then return nil end
-    local ok, points = pcall(function()
+    local ok, groups, configID = pcall(function()
         local configID = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(
             C_SpecializationInfo.GetActiveSpecGroup())
         local config = configID and C_Traits.GetConfigInfo(configID)
@@ -47,6 +49,17 @@ local function TraitPoints(tab)
         if not treeID then return nil end
         local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID)
         table.sort(groups, function(a, b) return a.orderIndex < b.orderIndex end)
+        return groups, configID
+    end)
+    if ok and groups then return groups, configID end
+end
+ns.TraitGroups = TraitGroups
+
+-- Devuelve los puntos de la rama o nil si el cliente no lo soporta.
+local function TraitPoints(tab)
+    local groups, configID = TraitGroups()
+    if not groups then return nil end
+    local ok, points = pcall(function()
         local group = groups[tab]
         if not group then return nil end
         local info = C_Traits.GetGroupCurrencyInfo(configID, { group.groupID })[1]
@@ -73,8 +86,28 @@ local function TabPoints(tab)
 end
 ns.TabPoints = TabPoints
 
--- La rama de talentos con mas puntos; sin puntos (nivel bajo), la primera
+-- Build elegida en la ventana de talentos (UI/TalentPlanner.lua): su rama, por grupo
+-- de talentos (principal / secundario). nil = sin elegir, 0 = no marcar talentos.
+local function ActiveGroup()
+    local ok, group = pcall(function() return C_SpecializationInfo.GetActiveSpecGroup() end)
+    return ok and tonumber(Clean(group)) or 1
+end
+
+local function Plans()
+    if not ns.char then return {} end
+    -- Antes de 1.09 sin publicar era un numero: se descarta
+    if type(ns.char.talentPlan) ~= "table" then ns.char.talentPlan = {} end
+    return ns.char.talentPlan
+end
+
+function ns.GetPlan() return Plans()[ActiveGroup()] end
+function ns.SetPlan(spec) Plans()[ActiveGroup()] = spec end
+
+-- La rama de la build elegida (las hibridas, como Shockprot con mas puntos en Sagrado,
+-- se juegan con la rama de la build); si no, la de mas puntos; sin puntos, la primera
 local function DetectSpec()
+    local plan = ns.GetPlan()
+    if plan and ns.Rotations[ns.class] and ns.Rotations[ns.class][plan] then return plan end
     local best, bestPoints = 1, 0
     for index = 1, 3 do
         local points = TabPoints(index)
@@ -87,14 +120,29 @@ end
 
 -- El perfil propio en uso para esa rama (nil = la recomendada o perfil vacio)
 local function CustomProfile(index)
-    local custom = ns.db.custom[index]
+    local custom = ns.char.custom[index]
     local profile = custom and custom.active and custom.profiles[custom.active]
     return profile and #profile.rules > 0 and profile or nil
+end
+
+-- Los datos traen el nombre de cada rama en ingles: se cambia por el del juego, en su
+-- idioma (el de la ventana de talentos; en clientes sin C_Traits, GetTalentTabInfo)
+local function LocalizeSpecNames(specs)
+    local groups = TraitGroups()
+    for index, spec in ipairs(specs or {}) do
+        local name = groups and groups[index] and Clean(groups[index].displayName)
+        if not name and GetTalentTabInfo then
+            local ok, tabName = pcall(GetTalentTabInfo, index)
+            name = ok and Clean(tabName)
+        end
+        if type(name) == "string" and name ~= "" then spec.name = name end
+    end
 end
 
 -- Una rama de tanque en solitario usa la de dano que indique (spec.solo)
 local function LoadRotation()
     local specs = ns.Rotations[ns.class]
+    LocalizeSpecNames(specs)
     ns.spec = DetectSpec()
     local spec = specs and specs[ns.spec]
     ns.specName = spec and spec.name
@@ -116,6 +164,60 @@ local function LoadRotation()
     ns.Guide.Refresh() -- talentos o hechizos nuevos con la guia abierta
 end
 ns.LoadRotation = LoadRotation
+
+-- ------------------------------------------
+-- Ajustes: todo en RotationGuideAccountDB (de la cuenta), un bloque por personaje
+-- ------------------------------------------
+--   chars["Nombre - Reino"] = { class, level, accountWide, custom, <ajustes> }
+--   shared = <ajustes> que usan los personajes con accountWide
+-- Los perfiles del editor (custom) son de la clase: siempre del personaje.
+local function Copy(value)
+    return type(value) == "table" and { unpack(value) } or value
+end
+
+local function FillDefaults(db)
+    for key, value in pairs(DEFAULTS) do
+        if db[key] == nil then db[key] = Copy(value) end
+    end
+end
+
+-- Cambia ns.db a los ajustes de la cuenta o a los del personaje. La primera vez
+-- que se activa, los de la cuenta empiezan siendo una copia de los de este personaje.
+function ns.SetAccountWide(on)
+    local account, char = RotationGuideAccountDB, ns.char
+    char.accountWide = on or nil
+    if on and not account.shared then
+        account.shared = {}
+        for key in pairs(DEFAULTS) do account.shared[key] = Copy(char[key]) end
+    end
+    ns.db = on and account.shared or char
+    FillDefaults(ns.db)
+end
+
+local function LoadSettings()
+    RotationGuideAccountDB = RotationGuideAccountDB or {}
+    local account = RotationGuideAccountDB
+    account.chars = account.chars or {}
+    local key = UnitName("player") .. " - " .. GetRealmName()
+    -- Hasta 1.08 se guardaba por personaje (RotationGuideDB): pasa a la cuenta
+    if not account.chars[key] and type(RotationGuideDB) == "table" then
+        account.chars[key] = RotationGuideDB
+    end
+    RotationGuideDB = nil
+    local char = account.chars[key] or {}
+    account.chars[key] = char
+    FillDefaults(char)
+    -- Version 2: la tecla sale activada por defecto (ajustes viejos la tenian apagada)
+    if (char.schema or 0) < 2 then
+        char.keybind = true
+        char.schema = 2
+    end
+    char.custom = char.custom or {}
+    ns.class = select(2, UnitClass("player"))
+    char.class, char.level = ns.class, UnitLevel("player")
+    ns.char = char
+    ns.SetAccountWide(char.accountWide)
+end
 
 local elapsed = 0
 local ticker = CreateFrame("Frame")
@@ -140,6 +242,7 @@ events:RegisterEvent("SPELLS_CHANGED")
 events:RegisterEvent("CHARACTER_POINTS_CHANGED")
 events:RegisterEvent("PLAYER_TALENT_UPDATE")
 events:RegisterEvent("TRAIT_CONFIG_UPDATED")
+events:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED") -- principal / secundario: cada uno con su build
 events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 events:RegisterEvent("UPDATE_BINDINGS")
 events:RegisterEvent("UPDATE_MACROS")
@@ -148,27 +251,20 @@ events:RegisterEvent("PLAYER_TARGET_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_DEAD")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
+events:RegisterEvent("PLAYER_LEVEL_UP")
 events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 
 events:SetScript("OnEvent", function(_, event, arg1, _, arg3)
     if event == "ADDON_LOADED" then
         if arg1 ~= ADDON_NAME then return end
-        RotationGuideDB = RotationGuideDB or {}
-        for key, value in pairs(DEFAULTS) do
-            if RotationGuideDB[key] == nil then RotationGuideDB[key] = value end
-        end
-        -- Version 2: la tecla sale activada por defecto (ajustes viejos la tenian apagada)
-        if (RotationGuideDB.schema or 0) < 2 then
-            RotationGuideDB.keybind = true
-            RotationGuideDB.schema = 2
-        end
-        -- Tabla propia: DEFAULTS no puede repartir la misma tabla entre personajes
-        RotationGuideDB.custom = RotationGuideDB.custom or {}
-        ns.db = RotationGuideDB
-        ns.class = select(2, UnitClass("player"))
+        LoadSettings()
+    elseif event == "PLAYER_LEVEL_UP" then
+        if ns.char then ns.char.level = arg1 end
+        -- Hechizos que ya se pueden aprender; en este evento UnitLevel aun da el nivel viejo
+        C_Timer.After(1, ns.Guide.Refresh)
     elseif event == "PLAYER_LOGIN" or event == "SPELLS_CHANGED"
         or event == "CHARACTER_POINTS_CHANGED" or event == "PLAYER_TALENT_UPDATE"
-        or event == "TRAIT_CONFIG_UPDATED"
+        or event == "TRAIT_CONFIG_UPDATED" or event == "ACTIVE_TALENT_GROUP_CHANGED"
         or event == "GROUP_ROSTER_UPDATE" then
         if ns.db then LoadRotation() end
     elseif event == "ACTIONBAR_SLOT_CHANGED" or event == "UPDATE_MACROS"

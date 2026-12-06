@@ -44,8 +44,9 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 ## Funciones
 
 - Hace brillar el hechizo en las barras de Blizzard (también la de posturas: auras de paladín, posturas de guerrero, formas de druida, sigilo) y lo muestra en un icono que puedes mover.
-- Elige la rotación de la rama de talentos donde tienes más puntos.
-- **Guía para nuevos jugadores** (`/rg guide`, o el botón de *Opciones > AddOns > Rotation Guide > General*): cómo se juega tu rama, qué poner en tus barras de acción 1 y 2 (solo los hechizos que conoces, raciales incluidas; los arrastras directamente a tu barra) y por qué va cada paso de la rotación donde va. Las builds de talentos llegarán pronto.
+- Elige la rotación de la rama de la build que sigues en la ventana de talentos, o de la rama donde tienes más puntos. Los talentos principales y secundarios guardan cada uno su build.
+- **Guía para nuevos jugadores**, una página de tu libro de hechizos (su pestaña con el logo, o `/rg guide`): elige una rama con su pestaña y mira cómo se juega, qué puedes aprender ya en tu instructor, qué poner en tus barras de acción 1 y 2 (solo los hechizos que conoces, raciales incluidas; los arrastras directamente a tu barra), por qué va cada paso de la rotación donde va y la build de talentos punto a punto.
+- **Builds de talentos en la ventana de talentos**: 90 builds de Wowhead para las 27 ramas. Elige una junto al buscador y cada talento muestra su orden y cuántos puntos ponerle (verde ya, amarillo después, rojo a quitar). **Paso a paso** enciende solo el siguiente talento y apaga en gris los bordes verdes del juego, para aprenderlos en orden.
 - **Tu propia rotación**: en *Opciones > AddOns > Rotation Guide > Mi rotación* (o `/rg editor`) creas perfiles por rama con los hechizos de tu libro, los ordenas y eliges cuándo se usa cada uno. **Exportar** te da un código para compartirlo; **Importar** guarda el de un amigo como un perfil nuevo sin tocar el tuyo, y cambias de perfil cuando quieras.
 - Solo propone hechizos que conoces, y siempre el rango más alto.
 - Esquiva los datos de combate ocultos de Forever: lleva la cuenta de tus DoTs, buffs y tótems a partir de lo que lanzas.
@@ -63,7 +64,7 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 | `/rg lock` · `/rg reset` | Bloquea el icono (Mayús + arrastrar lo mueve) / lo devuelve a su sitio |
 | `/rg heal 40` | Umbral del aviso de cura en % (`/rg heal 0` lo desactiva) |
 | `/rg status` | Clase, rotación, puntos por rama y enemigos contados |
-| `/rg guide` | Abre la guía: cómo se juega tu rama, qué poner en tus barras y por qué |
+| `/rg guide` | Abre el libro de hechizos en la guía: cómo se juega tu rama, qué poner en tus barras y por qué |
 | `/rg editor` | Abre el editor de rotaciones y perfiles |
 
 ## Instalación

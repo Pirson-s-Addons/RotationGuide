@@ -29,6 +29,7 @@ end
 local function Apply()
     ns.Display.PlaceIcon()
     ns.Display.Refresh()
+    if ns.PlaceSpellBookTab then ns.PlaceSpellBookTab() end
 end
 
 local function CreateGeneral()
@@ -234,6 +235,19 @@ local function CreateGeneral()
     guide:SetPoint("LEFT", reset, "RIGHT", 8, 0)
     guide:SetText(L.GUIDE_OPEN)
     guide:SetScript("OnClick", function() ns.Guide.Open() end)
+
+    -- Ajustes de la cuenta: va aparte porque cambia que tabla es ns.db (Core/Init.lua)
+    local account = CreateFrame("CheckButton", "RotationGuide_accountWide", panel, "InterfaceOptionsCheckButtonTemplate")
+    account:SetPoint("TOPLEFT", x, -540)
+    _G[account:GetName() .. "Text"]:SetText(L.OPT_ACCOUNTWIDE)
+    account:SetScript("OnClick", function(self)
+        ns.SetAccountWide(self:GetChecked())
+        Refresh()
+        Apply()
+    end)
+    AddTooltip(account, L.OPT_ACCOUNTWIDE_TIP)
+    refreshers[#refreshers + 1] = function() account:SetChecked(ns.char.accountWide) end
+    Checkbox("spellbookTab", x + 300, -540)
 
     return panel
 end

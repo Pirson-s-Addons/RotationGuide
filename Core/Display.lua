@@ -112,7 +112,7 @@ local ANCHOR = {
 local function CreateIcon()
     icon = CreateFrame("Frame", "RotationGuideIcon", UIParent)
     icon:SetSize(48, 48)
-    icon:SetFrameStrata("HIGH")
+    icon:SetFrameStrata("LOW") -- por debajo de las ventanas (MEDIUM): no las tapa
     icon:SetMovable(true)
     icon:EnableMouse(true)
     icon:RegisterForDrag("LeftButton")
@@ -236,7 +236,7 @@ end
 local function CreateHealIcon()
     healIcon = CreateFrame("Frame", "RotationGuideHealIcon", UIParent)
     healIcon:SetSize(ns.db.iconSize, ns.db.iconSize)
-    healIcon:SetFrameStrata("HIGH")
+    healIcon:SetFrameStrata("LOW")
     healIcon:SetFrameLevel(20)
     healIcon:EnableMouse(false)
     healIcon.texture = healIcon:CreateTexture(nil, "ARTWORK")

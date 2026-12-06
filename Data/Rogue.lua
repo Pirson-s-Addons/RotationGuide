@@ -8,7 +8,6 @@ local Join = ns.Engine.Join
 
 local SND = { spell = 5171, on = "player", cp = 1, missing = true, dur = 12 } -- Slice and Dice
 local SHANK = { spell = 1329283 }                                -- Shank: da energia (y combo con Boot Knife)
-local EXPOSE = { spell = 8647, elite = true, cp = 5, missing = true, dur = 30 } -- Expose Armor
 local EVISCERATE = { spell = 2098, cp = 5 }                      -- Eviscerate
 
 -- Raciales ofensivas: la que no tenga la raza se salta
@@ -18,47 +17,51 @@ local RACIALS = {
     { spell = 1259799, elite = true },                          -- Elune's Light
 }
 
+-- Segun las guias de rotacion de Wowhead (WoW Forever): Hacer picadillo siempre
+-- (Sutileza profunda no lo usa), generador, Eviscerar con lo que sobre y Shank listo
 ns.Rotations.ROGUE = {
     [1] = { name = "Assassination", rules = Join({
-        { spell = 8676, stealth = true },                       -- Ambush
         { spell = 703, stealth = true },                        -- Garrote
+        { spell = 8676, stealth = true },                       -- Ambush
         { spell = 1833, stealth = true },                       -- Cheap Shot
-        { spell = 14177, elite = true },                        -- Cold Blood
+        { spell = 14177, elite = true, cp = 5 },                -- Cold Blood (con Eviscerar a 5)
     }, RACIALS, {
         SHANK,
         SND,
-        EXPOSE,
         EVISCERATE,
         { spell = 1752, cp = 4 },                               -- Sinister Strike (a 4 puntos, no Mutilate)
         { spell = 399956 },                                     -- Mutilate
         { spell = 1752, ifUnknown = 399956 },                   -- Sinister Strike
     }) },
     [2] = { name = "Combat", rules = Join({
+        { spell = 703, stealth = true },                        -- Garrote
         { spell = 8676, stealth = true },                       -- Ambush
         { spell = 1833, stealth = true },                       -- Cheap Shot
-        SND,
         { spell = 13877 },                                      -- Blade Flurry
+        SND,
         { spell = 13750, elite = true },                        -- Adrenaline Rush
+        { spell = 14177, elite = true, cp = 5 },                -- Cold Blood (con Eviscerar a 5)
     }, RACIALS, {
         SHANK,
         { spell = 14251 },                                      -- Riposte
-        EXPOSE,
         EVISCERATE,
         { spell = 53, group = true },                           -- Backstab (en grupo se esta a la espalda)
         { spell = 1752 },                                       -- Sinister Strike
     }) },
+    -- Garrote renovado con Golpe fantasmal; Marca de muerte y Ruptura a 4+ puntos;
+    -- Hemorragia de generador. Sin Marca de muerte (Hemo Seal Fate): Hacer picadillo y Eviscerar
     [3] = { name = "Subtlety", rules = Join({
         { spell = 14183, stealth = true },                      -- Premeditation
-        { spell = 8676, stealth = true },                       -- Ambush
         { spell = 703, stealth = true },                        -- Garrote
+        { spell = 8676, stealth = true },                       -- Ambush
         { spell = 1833, stealth = true },                       -- Cheap Shot
     }, RACIALS, {
+        { spell = 703, has = 14278, missing = true, dur = 18 }, -- Garrote (Ghostly Strike)
+        { spell = 1316709, cp = 4 },                            -- Death Mark
+        { spell = 5171, on = "player", cp = 1, missing = true, dur = 12, ifUnknown = 1316709 }, -- Slice and Dice
+        { spell = 1943, cp = 4, missing = true, dur = 16 },     -- Rupture
         SHANK,
-        { spell = 8676, has = 14278 },                          -- Ambush sin sigilo tras Ghostly Strike
-        SND,
-        { spell = 1943, elite = true, cp = 5, missing = true, dur = 16 }, -- Rupture
-        EXPOSE,
-        { spell = 1316709, cp = 5 },                            -- Death Mark
+        { spell = 14177, elite = true, cp = 5 },                -- Cold Blood
         EVISCERATE,
         { spell = 14278, on = "player", dur = 7 },              -- Ghostly Strike
         { spell = 16511 },                                      -- Hemorrhage

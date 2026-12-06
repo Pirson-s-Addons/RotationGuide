@@ -39,17 +39,18 @@ local SMITE_DPS = ns.Engine.Join(PREP, COOLDOWNS, {
     { spell = 585 },                                        -- Smite
 })
 
+-- Sombra segun la guia de Wowhead: DoTs, Explosion mental, Muerte, Abrazo y Tortura mental
 ns.Rotations.PRIEST = {
     [1] = { name = "Discipline", rules = SMITE_DPS },
     [2] = { name = "Holy", rules = SMITE_DPS },
     [3] = { name = "Shadow", rules = ns.Engine.Join(PREP,
         { { spell = 15473, notForm = 28 } },                -- Shadowform
         COOLDOWNS, {
-        { spell = 15286 },                                  -- Vampiric Embrace (su cooldown marca el refresco)
         SWP,
         PLAGUE,
         { spell = 8092 },                                   -- Mind Blast
         { spell = 1309595 },                                -- Shadow Word: Death
+        { spell = 15286 },                                  -- Vampiric Embrace (su cooldown marca el refresco)
         STARSHARDS,
         { spell = 15407 },                                  -- Mind Flay
         { spell = 585, ifUnknown = 15407 },                 -- Smite (antes de Mind Flay)

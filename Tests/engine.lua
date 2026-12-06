@@ -179,14 +179,32 @@ for class, list in pairs(ns.Rotations) do
     end
 end
 for class, specs in pairs(ns.Talents) do
-    for index, build in pairs(specs) do
+    for index, builds in pairs(specs) do
         check(ns.Rotations[class] and ns.Rotations[class][index], "Talents: " .. class .. " " .. index .. " no existe")
-        for n, talent in ipairs(build) do
-            check(type(talent.spell) == "number" and type(talent.points) == "number" and talent.points >= 1,
-                "Talents: " .. class .. " " .. index .. " entrada " .. n)
+        for b, build in ipairs(builds) do
+            local where = "Talents: " .. class .. " " .. index .. " build " .. b
+            check(L["BUILD_" .. tostring(build.name)], where .. ": falta L.BUILD_" .. tostring(build.name))
+            -- un punto por nivel del 10 al 60: como mucho 51, y cada rango sube
+            local spent, taken = 0, {}
+            for n, step in ipairs(build.order) do
+                local tree, spell, rank = step[1], step[2], step[3]
+                check(tree >= 1 and tree <= 3 and type(spell) == "number" and rank > (taken[spell] or 0),
+                    where .. " entrada " .. n)
+                spent = spent + rank - (taken[spell] or 0)
+                taken[spell] = rank
+            end
+            check(spent >= 1 and spent <= 51, where .. ": " .. spent .. " puntos")
         end
     end
 end
+
+-- Plan de talentos: lo hecho no sale, un talento repetido solo una vez, y "ya" hasta gastar los puntos
+local plan = Guide.TalentPlan({ { 1, 10, 3 }, { 1, 20, 2 }, { 1, 10, 5 }, { 2, 30, 1 } },
+    function(spell) return ({ [10] = 3, [20] = 1 })[spell] end, 2)
+check(#plan == 3 and plan[1].spell == 20 and plan[1].need == 1 and plan[1].first == 13 and plan[1].now
+    and plan[2].spell == 10 and plan[2].need == 2 and plan[2].target == 5 and plan[2].first == 15 and plan[2].now
+    and plan[3].spell == 30 and plan[3].n == 3 and plan[3].first == 17 and not plan[3].now,
+    "Guide: plan de talentos")
 
 ns.State.Known = function(id) return id < 100 and id or nil end
 check(Guide.Summary("WARRIOR", 1):find("spell2457", 1, true), "Guide: el resumen cambia {id} por el nombre")
@@ -214,6 +232,20 @@ local druid = Guide.Bars({ { spell = 1, form = 0, ooc = true }, { spell = 2, for
     { { spell = 5 } })
 check(#druid == 3 and druid[1].form == 1 and druid[2].form == 5 and druid[3].form == 0, "Guide: grupos por forma, combate primero")
 check(#druid[2].bars[1] == 2 and druid[2].bars[2][1] == 5 and druid[3].bars[1][2] == 5, "Guide: oso y oso temible juntos; sin forma en todas")
+
+-- Estado por nivel (como WhatsTraining): conocido, comprable, a nivel N, talento
+ns.Clean = ns.Clean or function(v) return v end
+C_Spell = C_Spell or {}
+C_Spell.GetSpellLevelLearned = function(id) return ({ [200] = 10, [300] = 20, [20572] = 1 })[id] or 0 end
+UnitLevel = function() return 10 end
+check(Guide.Status(1) == "known", "Status: conocido")
+local status, level = Guide.Status(200)
+check(status == "learn" and level == 10, "Status: tu nivel llega, verde")
+status, level = Guide.Status(300)
+check(status == "level" and level == 20, "Status: nivel 20, gris")
+check(Guide.Status(400) == "other", "Status: sin nivel (talento), gris")
+local learn = Guide.Learnable({ { spell = 200 }, { spell = 300 }, { spell = 20572 }, { spell = 1 } }, { { spell = 200 } })
+check(#learn == 1 and learn[1] == 200, "Learnable: solo lo comprable, sin repetir ni raciales")
 
 print(fails == 0 and ("ENGINE OK (" .. specs .. " ramas)") or (fails .. " fallos"))
 os.exit(fails == 0 and 0 or 1)

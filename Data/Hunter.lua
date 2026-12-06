@@ -38,34 +38,44 @@ local AIMED   = { spell = 19434, melee = false }                        -- Aimed
 local MULTI   = { spell = 2643, melee = false }                         -- Multi-Shot
 local ARCANE  = { spell = 3044, melee = false }                         -- Arcane Shot
 
+-- Segun las guias de rotacion de Wowhead (WoW Forever): Marca siempre; contra grupos
+-- Multidisparo, Trampa explosiva (entrando a melee) y Descarga
+local AOE = {
+    { spell = 2643, melee = false, aoe = 2 },                   -- Multi-Shot
+    XTRAP, VOLLEY,
+}
+
 ns.Rotations.HUNTER = {
     [1] = { name = "Beast Mastery", rules = ns.Engine.Join(PET, ASPECT, {
         { spell = 19574, elite = true },                        -- Bestial Wrath
     }, CDS, {
         MARK,
         { spell = 19577 },                                      -- Intimidation
-        BITE, RAPTOR, XTRAP,
-        VOLLEY, STING, HAWK, ARCANE, MULTI, AIMED,
+    }, AOE, {
+        BITE, RAPTOR,
+        STING, HAWK, ARCANE, AIMED, MULTI,
     }) },
     [2] = { name = "Marksmanship", rules = ns.Engine.Join(ASPECT, {
         { spell = 1299346, ooc = true, on = "player", missing = true }, -- Trueshot Aura
     }, CDS, {
         MARK,
-        BITE, RAPTOR, XTRAP,
-        VOLLEY,
-        { spell = 2643, melee = false, aoe = 2 },               -- Multi-Shot
-        AIMED, STING,
+    }, AOE, {
+        BITE, RAPTOR,
+        STING, ARCANE, AIMED,
         { spell = 1310687, melee = false },                     -- Sniper Shot
-        ARCANE, MULTI,
+        MULTI,
     }) },
+    -- Melee: Golpe de raptor, Mordedura, Trampa de inmolacion y Patada de zancada;
+    -- a distancia (al salir), Picadura, Disparo arcano y Disparo apuntado
     [3] = { name = "Survival", rules = ns.Engine.Join(ASPECT, CDS, {
         MARK,
+    }, AOE, {
         RAPTOR, BITE,
         { spell = 19306, melee = true },                        -- Counterattack
-        { spell = 1317257, melee = true },                      -- Strider Kick
-        XTRAP,
         { spell = 13795, melee = true },                        -- Immolation Trap
-        VOLLEY, STING, ARCANE, MULTI, AIMED,
+        { spell = 1317257, melee = true },                      -- Strider Kick
+        HAWK,
+        STING, AIMED, ARCANE, MULTI,
     }) },
 }
 

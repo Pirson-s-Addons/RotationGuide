@@ -8,14 +8,17 @@ ns.Heals = ns.Heals or {}
 
 local Join = ns.Engine.Join
 
+-- Guia de Wowhead (WoW Forever): Arañazo y Destripar siempre puestos, Triturar con
+-- Claridad mental, y Triturar/Garra de relleno
 local CAT = {
     { spell = 6785, form = 1, stealth = true },                 -- Ravage
     { spell = 417141, form = 1, elite = true },                 -- Berserk
     { spell = 1238122, form = 1, melee = false },               -- Feral Charge
     { spell = 770, form = 1, missing = true, dur = 40 },        -- Faerie Fire (en forma, si Forever lo permite)
-    { spell = 1079, form = 1, cp = 5, missing = true, dur = 12 }, -- Rip
-    { spell = 22568, form = 1, cp = 5 },                        -- Ferocious Bite
     { spell = 1822, form = 1, missing = true, dur = 9 },        -- Rake
+    { spell = 1079, form = 1, cp = 5, missing = true, dur = 12 }, -- Rip
+    { spell = 5221, form = 1, has = 16870 },                    -- Shred (Clearcasting)
+    { spell = 22568, form = 1, cp = 5 },                        -- Ferocious Bite (con Destripar puesto)
     { spell = 5221, form = 1, group = true },                   -- Shred (en grupo sueles estar detras)
     { spell = 1082, form = 1 },                                 -- Claw
     { spell = 1322605, form = 1 },                              -- Shifting Power (sin energia para lo anterior)
@@ -31,8 +34,9 @@ local function Bear(form)
         { spell = 770, form = form, missing = true, dur = 40 }, -- Faerie Fire
         { spell = 99, form = form, missing = true, dur = 30 },  -- Demoralizing Roar
         { spell = 407995, form = form },                        -- Primal Bite
-        { spell = 1328617, form = form, stacksBelow = 5, dur = 15, max = 5 }, -- Lacerate
-        { spell = 6807, form = form },                          -- Maul
+        { spell = 1328617, form = form, stacksBelow = 5, dur = 15, max = 5 }, -- Lacerate (hasta 5)
+        { spell = 1328617, form = form, dur = 15, max = 5 },    -- Lacerate (relleno, segun la guia de tanque)
+        { spell = 6807, form = form },                          -- Maul (sobra de ira)
     }
 end
 
@@ -43,8 +47,8 @@ local function Caster(form)
         { spell = 29166, form = form, lowMana = true },         -- Innervate
         { spell = 16689, form = form, melee = true },           -- Nature's Grasp
         { spell = 770, form = form, group = true, missing = true, dur = 40 }, -- Faerie Fire
-        { spell = 8921, form = form, missing = true, dur = 12 }, -- Moonfire
         { spell = 5570, form = form, missing = true, dur = 12 }, -- Insect Swarm
+        { spell = 8921, form = form, missing = true, dur = 12 }, -- Moonfire
         { spell = 16914, form = form, aoe = 5 },                -- Hurricane
         { spell = 2912, form = form, has = 408255 },            -- Starfire (Eclipse)
         { spell = 5176, form = form, aura = 408255, on = "player", dur = 15, max = 4 }, -- Wrath

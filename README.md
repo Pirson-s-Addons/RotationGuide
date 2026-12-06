@@ -44,8 +44,9 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 ## Features
 
 - Glows the spell on the Blizzard action bars (stance bar included: paladin auras, warrior stances, druid forms, stealth) and shows it in a movable icon.
-- Picks the rotation from the talent tree where you spent the most points.
-- **Guide for new players** (`/rg guide`, or the button in *Options > AddOns > Rotation Guide > General*): how your tree plays, what to put on your action bars 1 and 2 (only the spells you know, racials included; drag them straight onto your bar) and why each step of the rotation is where it is. Talent builds are coming.
+- Picks the rotation from the talent tree of the build you follow in the talent window, or from the tree where you spent the most points. Primary and secondary talents keep their own build.
+- **Guide for new players**, a page of your spellbook (its tab with the logo, or `/rg guide`): pick a tree with its tab, see how it plays, what you can learn at your trainer right now, what to put on your action bars 1 and 2 (only the spells you know, racials included; drag them straight onto your bar), why each step of the rotation is where it is and the talent build point by point.
+- **Talent builds in the talent window**: 90 Wowhead builds for the 27 trees. Pick one next to the search box and each talent shows its order and how many points to add (green now, yellow later, red to remove). **Step by step** lights up only the next talent and greys out the game's green borders, so you learn them in order.
 - **Your own rotation**: in *Options > AddOns > Rotation Guide > My rotation* (or `/rg editor`) create per-tree profiles with the spells in your spellbook, order them and choose when each one is used. **Export** gives you a code to share; **Import** saves a friend's code as a new profile without touching yours, and you can switch profiles any time.
 - Only suggests spells you know, picking your highest rank.
 - Works around Forever's hidden combat data: it tracks your own DoTs, buffs and totems from your casts.
@@ -63,7 +64,7 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 | `/rg lock` · `/rg reset` | Lock the icon (Shift + drag moves it) / move it back |
 | `/rg heal 40` | Heal warning threshold in % (`/rg heal 0` turns it off) |
 | `/rg status` | Class, rotation, points per tree and enemies counted |
-| `/rg guide` | Opens the guide: how your tree plays, what to put on your bars and why |
+| `/rg guide` | Opens the spellbook on the guide: how your tree plays, what to put on your bars and why |
 | `/rg editor` | Opens the rotation and profile editor |
 
 ## Installation

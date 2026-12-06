@@ -31,16 +31,23 @@ local IMBUE = {
     { spell = 8017, ooc = true, noImbue = true, ifUnknown = 8232 },                 -- Rockbiter Weapon
 }
 
+-- Segun las guias de rotacion de Wowhead (WoW Forever)
 ns.Rotations.SHAMAN = {
+    -- Totem abrasador (Magma contra grupos), Choque de llamas y Maestria del relampago;
+    -- Cadena de relampagos con Claridad mental o contra grupos; Descarga de relleno
     [1] = { name = "Elemental", rules = ns.Engine.Join({ WATER, SHIELD, MANA_SPRING }, RACIALS, {
         MAGMA, SEARING,
-        FIRE_NOVA,
         FLAME_SHOCK,
+        { spell = 16166, elite = true },                        -- Lightning Mastery
+        { spell = 421, aoe = 2 },                               -- Chain Lightning
+        FIRE_NOVA,
+        { spell = 421, has = 16246 },                           -- Chain Lightning (Clearcasting)
         { spell = 408490 },                                     -- Lava Burst
-        { spell = 421 },                                        -- Chain Lightning
         EARLY_SHOCK,
         BOLT,
     }) },
+    -- Totem de magma tambien contra un objetivo; Ataque de tormenta, Descarga con 5 de
+    -- Arma vorágine, Choque de tierra y Nova de fuego de relleno
     [2] = { name = "Enhancement", rules = ns.Engine.Join({ SHIELD }, IMBUE, {
         { spell = 8075, on = "player", missing = true, dur = 300 }, -- Strength of Earth Totem
         { spell = 8835, on = "player", missing = true, dur = 300 }, -- Grace of Air Totem
@@ -48,13 +55,16 @@ ns.Rotations.SHAMAN = {
         { spell = 425336, elite = true },                       -- Rage of the Farseer
     }, RACIALS, {
         { spell = 403, melee = false },                         -- Lightning Bolt (pull)
-        MAGMA, SEARING,
+        { spell = 8190, on = "player", melee = true, missing = { 3599, 8190 }, dur = 20 }, -- Magma Totem
+        SEARING,
         FIRE_NOVA,
-        { spell = 17364 },                                      -- Stormstrike
-        { spell = 403, has = 408505 },                          -- Lightning Bolt (Maelstrom)
         FLAME_SHOCK,
+        { spell = 17364 },                                      -- Stormstrike
+        { spell = 403, has = 408505, hasStacks = 5 },           -- Lightning Bolt (5 Maelstrom Weapon)
         { spell = 8042 },                                       -- Earth Shock
+        { spell = 8443 },                                       -- Fire Nova (relleno)
     }) },
+    -- Sanador: esta es la de dano para subir de nivel (las curas van aparte)
     [3] = { name = "Restoration", rules = ns.Engine.Join({ WATER, SHIELD, MANA_SPRING,
         { spell = 16190, lowMana = true },                      -- Mana Tide Totem
     }, RACIALS, {

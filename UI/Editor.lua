@@ -8,7 +8,7 @@ local L = ns.L
 -- los del jugador (propios o importados de un codigo). El perfil elegido es
 -- el que se usa. Tres columnas: hechizos del libro -> rotacion por
 -- prioridad -> condiciones del hechizo elegido.
--- Se guarda por personaje: RotationGuideDB.custom[rama] =
+-- Se guarda por personaje (en la cuenta, ver Core/Init.lua): ns.char.custom[rama] =
 --   { active = indice o nil (Recomendada), profiles = { { name, rules }, ... } }
 
 local Editor = {}
@@ -33,7 +33,7 @@ local ADVANCED = { aura = 1, max = 1, has = 1, hasStacks = 1, stacksBelow = 1, n
 -- Datos
 -- ------------------------------------------
 local function Store()
-    local custom = ns.db.custom
+    local custom = ns.char.custom
     custom[specIndex] = custom[specIndex] or { profiles = {} }
     return custom[specIndex]
 end

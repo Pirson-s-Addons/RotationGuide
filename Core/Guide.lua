@@ -58,6 +58,34 @@ function Guide.Explain(rule)
     return #parts > 0 and table.concat(parts, " ") or L.WHY_ALWAYS
 end
 
+-- Como en WhatsTraining, pero con la API en vez de tablas de niveles:
+--   "known"            ya lo tienes
+--   "learn", nivel     tu nivel ya llega: compralo en tu instructor (verde)
+--   "level", nivel     aun no: se aprende a ese nivel (gris)
+--   "other"            no lo da el instructor (talento, mision...) (gris)
+function Guide.Status(id)
+    if ns.State.Known(id) then return "known" end
+    local ok, level = pcall(C_Spell.GetSpellLevelLearned, id)
+    level = ok and tonumber(ns.Clean(level)) or 0
+    if level <= 0 then return "other" end
+    return level <= UnitLevel("player") and "learn" or "level", level
+end
+
+-- Hechizos de la rotacion y las curas que ya puedes comprar, sin repetir ni raciales
+function Guide.Learnable(rules, heals)
+    local ids, seen = {}, {}
+    for _, list in ipairs({ rules or {}, heals or {} }) do
+        for _, rule in ipairs(list) do
+            local id = rule.spell
+            if not seen[id] and not RACIAL[id] and Guide.Status(id) == "learn" then
+                ids[#ids + 1] = id
+            end
+            seen[id] = true
+        end
+    end
+    return ids
+end
+
 -- Pasos a mostrar: { spell, known, text }. La misma regla repetida en varias
 -- formas (druida) sale una vez; las raciales de otra raza no salen.
 function Guide.Steps(rules)
@@ -150,6 +178,29 @@ function Guide.Summary(class, index)
     if not texts then return nil end
     local text = texts[ns.L.GUIDE_LANG] or texts.en
     return (text:gsub("{(%d+)}", function(id)
-        return "|cffffd100" .. (ns.State.NameOf(tonumber(id)) or "?") .. "|r"
+        return "|cff7a1a03" .. (ns.State.NameOf(tonumber(id)) or "?") .. "|r" -- granate: se lee sobre el pergamino
     end))
+end
+
+-- Plan de talentos para la ventana de talentos (UI/TalentPlanner.lua): los pasos de la
+-- build que aun faltan, en orden. rankOf(spell) = rango que ya tiene (con lo que esta
+-- sin aplicar); budget = puntos que puede gastar ya. Cada paso: { spell, n (1 = el
+-- siguiente), need (puntos que poner), target (rango al acabar), first (nivel), now }.
+-- Si un talento sale en varios pasos, solo el primero que falte.
+function Guide.TalentPlan(order, rankOf, budget)
+    local plan, rank, seen, spent = {}, {}, {}, 0
+    for _, step in ipairs(order) do
+        local spell, target = step[2], step[3]
+        local first = 10 + spent
+        spent = spent + target - (rank[spell] or 0)
+        rank[spell] = target
+        local need = target - (rankOf(spell) or 0)
+        if need > 0 and not seen[spell] then
+            seen[spell] = true
+            plan[#plan + 1] = { spell = spell, n = #plan + 1, need = need, target = target,
+                first = first, now = budget > 0 }
+            budget = budget - need
+        end
+    end
+    return plan
 end
