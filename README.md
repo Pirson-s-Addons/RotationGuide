@@ -12,7 +12,7 @@
 
 ## What it does
 
-Highlights the next spell of your rotation on your action bar, for the 9 classes and 27 talent trees of **WoW Forever**.
+Highlights the next spell of your rotation on your action bar, for the 9 classes and 27 talent trees of **WoW Forever**. Its guide in your spellbook teaches each tree, and 90 talent builds mark in your talent window which talent to learn next.
 
 ## Screenshots
 
@@ -29,6 +29,26 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 <p align="center">
 <img src="https://media.forgecdn.net/attachments/2243/986/recomendacion2-png.png" width="640" alt="Buffs and blessings before the fight"><br>
 <sub>Buffs and blessings before the fight</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/701/guide-jpg.jpg" width="640" alt="A rotation guide inside your spellbook"><br>
+<sub>A rotation guide inside your spellbook</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/698/talents-recomended-png.png" width="640" alt="90 talent builds from Wowhead in the talent window"><br>
+<sub>90 talent builds from Wowhead in the talent window</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/699/talents-all-png.png" width="640" alt="Every talent with its order and points"><br>
+<sub>Every talent with its order and points</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/700/talents-steps-png.png" width="640" alt="Step by step: only the next talent lights up"><br>
+<sub>Step by step: only the next talent lights up</sub>
 </p>
 
 <p align="center">
@@ -49,6 +69,7 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 - **Talent builds in the talent window**: 90 Wowhead builds for the 27 trees. Pick one next to the search box and each talent shows its order and how many points to add (green now, yellow later, red to remove). **Step by step** lights up only the next talent and greys out the game's green borders, so you learn them in order.
 - **Your own rotation**: in *Options > AddOns > Rotation Guide > My rotation* (or `/rg editor`) create per-tree profiles with the spells in your spellbook, order them and choose when each one is used. **Export** gives you a code to share; **Import** saves a friend's code as a new profile without touching yours, and you can switch profiles any time.
 - Only suggests spells you know, picking your highest rank.
+- Settings per character, or the same on all your characters with *Use the same settings on all my characters* in `/rg`.
 - Works around Forever's hidden combat data: it tracks your own DoTs, buffs and totems from your casts.
 - **Heal warning**: when your health drops below a threshold (40 % by default), your self-heal or defensive (Flash Heal, Evasion, Shield Wall...) covers the icon and glows red on your bar. Health is hidden from addons in Forever, so the game itself decides when it shows: the addon never reads your health.
 - **Adapts to the situation**: long buffs, weapon imbues and your pet before the pull; big cooldowns saved for elites and bosses; tank trees play their damage tree when solo; AoE, melee/ranged, stealth and shapeshift aware.

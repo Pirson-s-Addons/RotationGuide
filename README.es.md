@@ -12,7 +12,7 @@
 
 ## Qué hace
 
-Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 clases y las 27 ramas de talentos de **WoW Forever**.
+Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 clases y las 27 ramas de talentos de **WoW Forever**. Su guía en el libro de hechizos te enseña cada rama, y 90 builds de talentos te marcan en la ventana de talentos qué talento aprender después.
 
 ## Capturas
 
@@ -29,6 +29,26 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 <p align="center">
 <img src="https://media.forgecdn.net/attachments/2243/986/recomendacion2-png.png" width="640" alt="Bufos y bendiciones antes de pelear"><br>
 <sub>Bufos y bendiciones antes de pelear</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/701/guide-jpg.jpg" width="640" alt="Una guía de rotación dentro de tu libro de hechizos"><br>
+<sub>Una guía de rotación dentro de tu libro de hechizos</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/698/talents-recomended-png.png" width="640" alt="90 builds de talentos de Wowhead en la ventana de talentos"><br>
+<sub>90 builds de talentos de Wowhead en la ventana de talentos</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/699/talents-all-png.png" width="640" alt="Cada talento con su orden y sus puntos"><br>
+<sub>Cada talento con su orden y sus puntos</sub>
+</p>
+
+<p align="center">
+<img src="https://media.forgecdn.net/attachments/2344/700/talents-steps-png.png" width="640" alt="Paso a paso: solo se enciende el siguiente talento"><br>
+<sub>Paso a paso: solo se enciende el siguiente talento</sub>
 </p>
 
 <p align="center">
@@ -49,6 +69,7 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 - **Builds de talentos en la ventana de talentos**: 90 builds de Wowhead para las 27 ramas. Elige una junto al buscador y cada talento muestra su orden y cuántos puntos ponerle (verde ya, amarillo después, rojo a quitar). **Paso a paso** enciende solo el siguiente talento y apaga en gris los bordes verdes del juego, para aprenderlos en orden.
 - **Tu propia rotación**: en *Opciones > AddOns > Rotation Guide > Mi rotación* (o `/rg editor`) creas perfiles por rama con los hechizos de tu libro, los ordenas y eliges cuándo se usa cada uno. **Exportar** te da un código para compartirlo; **Importar** guarda el de un amigo como un perfil nuevo sin tocar el tuyo, y cambias de perfil cuando quieras.
 - Solo propone hechizos que conoces, y siempre el rango más alto.
+- Ajustes por personaje, o los mismos en todos tus personajes con *Usar los mismos ajustes en todos mis personajes* en `/rg`.
 - Esquiva los datos de combate ocultos de Forever: lleva la cuenta de tus DoTs, buffs y tótems a partir de lo que lanzas.
 - **Aviso de cura**: cuando tu vida baja de un umbral (40 % por defecto), tu cura o defensivo propio (Destello de luz, Evasión, Muro de escudo...) tapa el icono y brilla en rojo en tu barra. En Forever la vida está oculta para los addons, así que es el propio juego el que decide cuándo se ve: el addon nunca lee tu vida.
 - **Se adapta a la situación**: buffs largos, encantamientos de arma y mascota antes de pelear; cooldowns grandes guardados para élites y jefes; las ramas de tanque usan la de daño cuando vas solo; tiene en cuenta área, melee/distancia, sigilo y formas.
