@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 1.08
+## Version: 1.09
 ## Author: Pirson
 ## IconTexture: Interface\AddOns\RotationGuide\img\logo_rg
 ## Title: |cffd597ffRotation Guide|r
@@ -9,6 +9,7 @@
 ## Notes: |cFF33CCFFHighlights the next spell of your rotation on your action bar, for every class and talent tree in WoW Forever.|r
 ## Notes-esES: |cFF33CCFFResalta en tu barra de acción el siguiente hechizo de tu rotación, para todas las clases y ramas de talentos de WoW Forever.|r
 ## Notes-esMX: |cFF33CCFFResalta en tu barra de acción el siguiente hechizo de tu rotación, para todas las clases y ramas de talentos de WoW Forever.|r
+## SavedVariables: RotationGuideAccountDB
 ## SavedVariablesPerCharacter: RotationGuideDB
 ## OptionalDeps: SealTimersForever
 ## X-Curse-Project-ID: 1806190
@@ -46,4 +47,6 @@ UI/About.lua
 UI/Options.lua
 UI/Editor.lua
 UI/Guide.lua
+UI/SpellBookTab.lua
+UI/TalentPlanner.lua
 Core/Init.lua
