@@ -230,6 +230,19 @@ function Guide.Build(left, right)
     pages[1] = NewPage(left, 20, SPEC_TOP - SPEC_TAB - 6)
     pages[2] = NewPage(right, 11, SCROLL_TOP)
     pages[2].footer:Hide() -- la ayuda, una vez
+    -- Engranaje junto al titulo: acceso rapido a las opciones
+    local gear = CreateFrame("Button", nil, pages[1].header)
+    gear:SetSize(18, 18)
+    gear:SetPoint("RIGHT", pages[1].header.Text, "LEFT", -4, 0)
+    gear:SetNormalTexture("Interface\\Buttons\\UI-OptionsButton")
+    gear:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    gear:SetScript("OnClick", function() ns.OpenOptions() end)
+    gear:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L.OPTIONS_TITLE)
+        GameTooltip:Show()
+    end)
+    gear:SetScript("OnLeave", GameTooltip_Hide)
     left:SetScript("OnShow", function()
         shown = ns.spec or 1
         for _, page in ipairs(pages) do page.scroll:SetVerticalScroll(0) end
