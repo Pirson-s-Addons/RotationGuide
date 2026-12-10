@@ -63,10 +63,14 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 
 ## Funciones
 
-- Hace brillar el hechizo en las barras de Blizzard (también la de posturas: auras de paladín, posturas de guerrero, formas de druida, sigilo) y lo muestra en un icono que puedes mover.
+- Hace brillar el hechizo en las barras de Blizzard (también la de posturas: auras de paladín, posturas de guerrero, formas de druida, sigilo) y lo muestra en un icono que puedes mover, que aparece grande cada vez que cambia el siguiente hechizo.
+- **Aviso de interrupción**: cuando tu objetivo lanza algo que puedes interrumpir y tu interrupción está lista (Patada, Zurrar, Azote de escudo, Contrahechizo, Choque de tierra, Silencio, Carga feral), su botón brilla en azul y su icono late junto al icono flotante. Funciona en combate aunque Forever oculta si un lanzamiento se puede interrumpir: es el propio juego el que decide cuándo se ve.
 - Elige la rotación de la rama de la build que sigues en la ventana de talentos, o de la rama donde tienes más puntos. Los talentos principales y secundarios guardan cada uno su build.
 - **Guía para nuevos jugadores**, una página de tu libro de hechizos (su pestaña con el logo, o `/rg guide`): elige una rama con su pestaña y mira cómo se juega, qué puedes aprender ya en tu instructor, qué poner en tus barras de acción 1 y 2 (solo los hechizos que conoces, raciales incluidas; los arrastras directamente a tu barra), por qué va cada paso de la rotación donde va y la build de talentos punto a punto.
-- **Builds de talentos en la ventana de talentos**: 90 builds de Wowhead para las 27 ramas. Elige una junto al buscador y cada talento muestra su orden y cuántos puntos ponerle (verde ya, amarillo después, rojo a quitar). **Paso a paso** enciende solo el siguiente talento y apaga en gris los bordes verdes del juego, para aprenderlos en orden.
+- **Builds de talentos en la ventana de talentos**: 90 builds de Wowhead para las 27 ramas. Elige una junto al buscador y cada talento muestra su orden y cuántos puntos ponerle (verde ya, amarillo después, rojo a quitar). **Paso a paso** enciende solo el siguiente talento y apaga en gris los bordes verdes del juego, para aprenderlos en orden. La build y Paso a paso también se eligen en la guía.
+- **Tus propias builds de talentos**: móntala en el calculador de talentos de WoW Forever de Wowhead (en el orden en que quieras aprenderla) y pega el enlace con *Importar una build* en el menú de builds. Sale en **Propias** con el nombre que le pongas, en todos tus personajes de esa clase. *Compartir en el chat* la envía como `[RotationGuide: nombre - tú] RG:...`: quien tiene el addon ve un enlace que la importa con un clic; sin el addon se ve el código, que puede pegar después. *Copiar enlace de Wowhead* la vuelve a abrir en el calculador.
+- **Botón en el minimapa**: clic izquierdo abre la guía y clic derecho las opciones (también en el menú de addons del juego). Se oculta en las opciones.
+- **Mando**: la guía y la ventana de importar y exportar se usan con mando (cruceta o stick izquierdo para moverte, A para pulsar, B para volver, stick derecho para desplazar). Con la interfaz de mando del juego, `/rg guide` (ponlo en una macro de tu barra) abre la guía en su propia ventana, porque el libro es de la navegación con mando del juego. El icono flotante muestra el botón del mando del hechizo en el anillo de acción (L2, R2 o L2+R2 + botón), y esa casilla del anillo brilla.
 - **Tu propia rotación**: en *Opciones > AddOns > Rotation Guide > Mi rotación* (o `/rg editor`) creas perfiles por rama con los hechizos de tu libro, los ordenas y eliges cuándo se usa cada uno. **Exportar** te da un código para compartirlo; **Importar** guarda el de un amigo como un perfil nuevo sin tocar el tuyo, y cambias de perfil cuando quieras.
 - Solo propone hechizos que conoces, y siempre el rango más alto.
 - Ajustes por personaje, o los mismos en todos tus personajes con *Usar los mismos ajustes en todos mis personajes* en `/rg`.
@@ -81,6 +85,7 @@ Resalta en tu barra de acción el siguiente hechizo de tu rotación, para las 9 
 | `/rg` | Abre las opciones |
 | `/rg toggle` | Activa / desactiva |
 | `/rg single` | Fuerza un solo objetivo (ignora las reglas de área) |
+| `/rg interrupt` | Activa / desactiva el aviso de interrupción |
 | `/rg icon` · `/rg glow` | Muestra / oculta el icono o el brillo de la barra |
 | `/rg lock` · `/rg reset` | Bloquea el icono (Mayús + arrastrar lo mueve) / lo devuelve a su sitio |
 | `/rg heal 40` | Umbral del aviso de cura en % (`/rg heal 0` lo desactiva) |

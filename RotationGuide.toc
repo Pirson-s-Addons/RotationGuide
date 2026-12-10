@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 1.10
+## Version: 1.11
 ## Author: Pirson
 ## IconTexture: Interface\AddOns\RotationGuide\img\logo_rg
 ## Title: |cffd597ffRotation Guide|r
@@ -18,11 +18,13 @@
 ## X-Copyright: Copyright (c) 2026 Pirson
 ## X-Website: https://github.com/Pirson-s-Addons/RotationGuide
 ## X-Localizations: enUS, esES, esMX
+## X-Embeds: LibStub, CallbackHandler-1.0, LibDataBroker-1.1, LibDBIcon-1.0
 ## AddonCompartmentFunc: RotationGuide_OnAddonCompartmentClick
 
 # Solo WoW Forever: el sufijo _Camelot es el game type que busca ese cliente, y
 # sin un .toc generico ningun otro cliente lista el addon.
 
+Libs/embeds.xml
 Locales/enUS.lua
 Locales/esES.lua
 UI/GamepadNav.lua
@@ -42,11 +44,14 @@ Data/Shaman.lua
 Data/Druid.lua
 Data/Guide.lua
 Data/Talents.lua
+Core/Builds.lua
 Core/API.lua
 UI/About.lua
 UI/Options.lua
 UI/Editor.lua
+UI/Builds.lua
 UI/Guide.lua
 UI/SpellBookTab.lua
 UI/TalentPlanner.lua
+UI/Minimap.lua
 Core/Init.lua

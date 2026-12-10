@@ -149,25 +149,11 @@ local function UpdateSpecTabs(page, specs)
     for index = #specs + 1, #page.tabs do page.tabs[index]:Hide() end
 end
 
--- Builds de talentos de la rama que se ve; la elegida se guarda por personaje
-local function Builds()
-    return ns.Talents[ns.class] and ns.Talents[ns.class][shown]
-end
-
-local function BuildIndex(builds)
-    local index = ns.char and ns.char.talentBuild and ns.char.talentBuild[shown]
-    return builds[index] and index or 1
-end
-
+-- Builds de talentos de la rama que se ve (las del addon y las propias); la elegida, por personaje.
+-- La misma eleccion que el desplegable de la ventana de talentos: rama de la rotacion y marcas.
 local function BuildMenu(_, root)
-    local builds = Builds() or {}
-    for index, build in ipairs(builds) do
-        root:CreateRadio(L["BUILD_" .. build.name], function() return index == BuildIndex(builds) end, function()
-            ns.char.talentBuild = ns.char.talentBuild or {}
-            ns.char.talentBuild[shown] = index
-            Guide.Refresh()
-        end)
-    end
+    ns.BuildMenu(root, shown, function(build) return ns.Builds.Selected(shown) == build end,
+        function(build) ns.TalentPlanner.Choose(shown, build) end)
 end
 
 -- Texto con flecha que abre un menu: la rama (junto a la cabecera) y la build de talentos
@@ -195,6 +181,28 @@ local function Dropdown(parent, menu, tip)
     return button
 end
 
+-- "Paso a paso" de la ventana de talentos (ns.char.talentStep), tambien aqui: con la
+-- interfaz de mando del juego, lo que el addon pone en esa ventana no se puede pulsar
+local function StepToggle(parent)
+    local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
+    check:SetSize(24, 24)
+    check.label = Label(check, "SystemFont_Med1")
+    check.label:SetPoint("LEFT", check, "RIGHT", 0, 1)
+    check.label:SetText(L.TALENT_STEP)
+    check:SetHitRectInsets(0, -(check.label:GetStringWidth() + 4), 0, 0)
+    check:SetScript("OnClick", function(self)
+        if ns.char then ns.char.talentStep = self:GetChecked() or nil end
+        ns.TalentPlanner.Refresh()
+    end)
+    check:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L.TALENT_STEP_TIP, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    check:SetScript("OnLeave", GameTooltip_Hide)
+    return check
+end
+
 local function SetDropdownText(button, text)
     button.text:SetText(text)
     button:SetWidth(button.text:GetStringWidth() + 20)
@@ -218,6 +226,7 @@ local function NewPage(frame, headerX, top)
     page.child:SetSize(1, 1)
     scroll:SetScrollChild(page.child)
     page.build = Dropdown(page.child, BuildMenu, L.GUIDE_BUILD_TIP)
+    page.step = StepToggle(page.child)
     page.scroll = scroll
     frame.scrollFrame = scroll -- la rueda sobre el resto del libro mueve esta (UI/SpellBookTab.lua)
     frame:SetScript("OnSizeChanged", function() Guide.Refresh() end)
@@ -295,8 +304,9 @@ local function Heading(text, color)
     p.y = p.y - ROW - 4
 end
 
+-- Con mando no: el hechizo se quedaria pegado al cursor sin raton para soltarlo
 local function Click(self)
-    if self.drag then Pickup(self.spellID) end
+    if self.drag and not (ns.GamepadActive and ns.GamepadActive()) then Pickup(self.spellID) end
 end
 
 -- Boton con el icono del hechizo y el marco de las barras de accion
@@ -489,15 +499,17 @@ end
 -- Un punto por nivel desde el 10, en el orden de la build elegida (Data/Talents.lua)
 local function Talents(specs)
     Heading(L.GUIDE_TALENTS, BAND.talents)
-    local builds = Builds()
-    if not builds then
+    local build = ns.Builds.Selected(shown)
+    if not build then
         Paragraph(L.GUIDE_TALENTS_SOON, INK.dim)
         return
     end
-    local build = builds[BuildIndex(builds)]
-    SetDropdownText(p.build, L["BUILD_" .. build.name])
+    SetDropdownText(p.build, ns.Builds.Label(build))
     p.build:SetPoint("TOPLEFT", 8, p.y - 2)
     p.build:Show()
+    p.step:SetPoint("LEFT", p.build, "RIGHT", 16, 0)
+    p.step:SetChecked(ns.char and ns.char.talentStep or false)
+    p.step:Show()
     p.y = p.y - 26
     Paragraph(L.GUIDE_TALENTS_HELP, INK.dim)
     local ranks, level, spent, taken = TalentRanks(), UnitLevel("player"), 0, {}
@@ -534,6 +546,8 @@ local function Begin(page, title)
     p.y = 0
     page.build:Hide()
     page.build:ClearAllPoints()
+    page.step:Hide()
+    page.step:ClearAllPoints()
     page.footer:SetWidth(page.frame:GetWidth() - 28)
     local header = page.header
     header:SetWidth(math.max(1, page.frame:GetWidth() - 16))

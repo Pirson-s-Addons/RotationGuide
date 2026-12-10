@@ -63,10 +63,14 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 
 ## Features
 
-- Glows the spell on the Blizzard action bars (stance bar included: paladin auras, warrior stances, druid forms, stealth) and shows it in a movable icon.
+- Glows the spell on the Blizzard action bars (stance bar included: paladin auras, warrior stances, druid forms, stealth) and shows it in a movable icon, which pops up big every time the next spell changes.
+- **Interrupt warning**: when your target casts something you can interrupt and your interrupt is ready (Kick, Pummel, Shield Bash, Counterspell, Earth Shock, Silence, Feral Charge), its button glows blue and its icon pulses next to the floating icon. Works in combat even though Forever hides whether a cast can be interrupted: the game itself decides when it shows.
 - Picks the rotation from the talent tree of the build you follow in the talent window, or from the tree where you spent the most points. Primary and secondary talents keep their own build.
 - **Guide for new players**, a page of your spellbook (its tab with the logo, or `/rg guide`): pick a tree with its tab, see how it plays, what you can learn at your trainer right now, what to put on your action bars 1 and 2 (only the spells you know, racials included; drag them straight onto your bar), why each step of the rotation is where it is and the talent build point by point.
-- **Talent builds in the talent window**: 90 Wowhead builds for the 27 trees. Pick one next to the search box and each talent shows its order and how many points to add (green now, yellow later, red to remove). **Step by step** lights up only the next talent and greys out the game's green borders, so you learn them in order.
+- **Talent builds in the talent window**: 90 Wowhead builds for the 27 trees. Pick one next to the search box and each talent shows its order and how many points to add (green now, yellow later, red to remove). **Step by step** lights up only the next talent and greys out the game's green borders, so you learn them in order. The build and Step by step can also be chosen in the guide.
+- **Your own talent builds**: build one in Wowhead's WoW Forever talent calculator (in the order you want to learn it) and paste the link with *Import a build* in the build menu. It shows under **My builds** with the name you give it, on every character of that class. *Share in chat* sends it as `[RotationGuide: name - you] RG:...`: players with the addon see a link that imports it with one click; without the addon they see the code, which they can paste later. *Copy Wowhead link* opens it back in the calculator.
+- **Minimap button**: left click opens the guide, right click the options (also in the game's addon menu). Hide it in the options.
+- **Gamepad**: the guide and the import/export window work with a gamepad (D-pad or left stick to move, A to press, B to go back, right stick to scroll). With the game's gamepad interface, `/rg guide` (put it in a macro on your bar) opens the guide in its own window, as the spellbook belongs to the game's gamepad navigation. The floating icon shows the gamepad button of the spell on the gamepad action ring (L2, R2 or L2+R2 + button), and that ring slot glows.
 - **Your own rotation**: in *Options > AddOns > Rotation Guide > My rotation* (or `/rg editor`) create per-tree profiles with the spells in your spellbook, order them and choose when each one is used. **Export** gives you a code to share; **Import** saves a friend's code as a new profile without touching yours, and you can switch profiles any time.
 - Only suggests spells you know, picking your highest rank.
 - Settings per character, or the same on all your characters with *Use the same settings on all my characters* in `/rg`.
@@ -81,6 +85,7 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 | `/rg` | Opens the options |
 | `/rg toggle` | Turn on / off |
 | `/rg single` | Force single target (ignore AoE rules) |
+| `/rg interrupt` | Turn the interrupt warning on / off |
 | `/rg icon` · `/rg glow` | Show / hide the icon or the bar glow |
 | `/rg lock` · `/rg reset` | Lock the icon (Shift + drag moves it) / move it back |
 | `/rg heal 40` | Heal warning threshold in % (`/rg heal 0` turns it off) |

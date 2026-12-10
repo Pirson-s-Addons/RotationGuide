@@ -38,29 +38,86 @@ local function KeyText(command)
     return key and GetBindingText(key, "", true) or ""
 end
 
-local function SpellNameInSlot(slot)
-    if not slot or not Clean(HasAction(slot)) then return nil end
+-- Hechizos de un hueco: uno, o todos los aprendidos si es un desplegable (sellos, auras,
+-- portales...: la barra de mando los usa mucho)
+local function SpellNamesInSlot(slot)
+    if not slot or not Clean(HasAction(slot)) then return {} end
     local kind, id = GetActionInfo(slot)
     kind, id = Clean(kind), Clean(id)
+    if kind == "flyout" and id and C_Flyout and C_Flyout.GetFlyoutInfo then
+        local names = {}
+        local info = C_Flyout.GetFlyoutInfo(id)
+        for i = 1, info and info.numSlots or 0 do
+            local spell = C_Flyout.GetFlyoutSlotInfo(id, i)
+            local name = spell and spell.isKnown and C_Spell.GetSpellName(spell.overrideSpellID or spell.spellID)
+            if name then table.insert(names, name) end
+        end
+        return names
+    end
     if kind == "macro" then
         id = Clean(GetMacroSpell(id))
     elseif kind ~= "spell" then
-        return nil
+        return {}
     end
-    return id and C_Spell.GetSpellName(id)
+    return { id and C_Spell.GetSpellName(id) }
+end
+
+local function AddButton(name, button, key)
+    buttonsByName[name] = buttonsByName[name] or {}
+    table.insert(buttonsByName[name], button)
+    keyByName[name] = keyByName[name] or key()
+end
+
+-- Icono de un boton del mando (PAD1, PADLTRIGGER...) con los dibujos del mando conectado
+local function PadGlyph(key)
+    local util = key and InputIconTextureSetUtility
+    local ok, atlas = pcall(function() return util.GetNormalActiveInputIconButtonTexture(key) end)
+    if ok and atlas then return "|A:" .. atlas .. ":{s}:{s}|a" end -- {s}: tamano de la tecla, en Show
+    return key and GetBindingText(key, "", true) or ""
+end
+
+-- Barras del modo mando del juego (Blizzard_GamepadActionBars): arriba sin modificador,
+-- izquierda L2, derecha R2, abajo L2+R2. Cada boton lleva su boton del mando en ButtonIcon.
+local L2, R2 = GAMEPAD_TRIGGER_LEFT or "PADLTRIGGER", GAMEPAD_TRIGGER_RIGHT or "PADRTRIGGER"
+local PAD_BARS = { topBar = {}, leftBar = { L2 }, rightBar = { R2 }, bottomBar = { L2, R2 } }
+
+local function ScanGamepadBars()
+    local unit = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
+    local bars = unit and unit.actionBars
+    if not bars then return end
+    -- Al cambiar de pagina (L1+L2...) los botones cambian de hechizo: se vuelven a leer.
+    -- hooksecurefunc y no AddPageChangeCallback, para no ensuciar el codigo seguro del juego.
+    if not unit.RotationGuideHooked and unit.SetCurrentPage then
+        unit.RotationGuideHooked = true
+        hooksecurefunc(unit, "SetCurrentPage", function() C_Timer.After(0, Display.Refresh) end)
+    end
+    for barKey, mods in pairs(PAD_BARS) do
+        local bar = bars[barKey]
+        local prefix = ""
+        for _, mod in ipairs(mods) do prefix = prefix .. PadGlyph(mod) end
+        for _, button in ipairs(bar and bar.actionButtons or {}) do
+            for _, name in ipairs(SpellNamesInSlot(button.action)) do
+                AddButton(name, button, function()
+                    return prefix .. PadGlyph(button.ButtonIcon and button.ButtonIcon.mappedButtonKey)
+                end)
+            end
+        end
+    end
 end
 
 function Display.ScanBars()
     wipe(buttonsByName)
     wipe(keyByName)
+    -- Con la interfaz de mando solo cuenta el anillo; con la de teclado, solo sus barras
+    -- (las del anillo siguen existiendo ocultas: no se mezclan sus botones con las teclas)
+    if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then
+        return ScanGamepadBars()
+    end
     for _, prefix in ipairs(BARS) do
         for i = 1, 12 do
             local button = _G[prefix .. i]
-            local name = button and SpellNameInSlot(button.action)
-            if name then
-                buttonsByName[name] = buttonsByName[name] or {}
-                table.insert(buttonsByName[name], button)
-                keyByName[name] = keyByName[name] or KeyText(BINDING[prefix] .. i)
+            for _, name in ipairs(button and SpellNamesInSlot(button.action) or {}) do
+                AddButton(name, button, function() return KeyText(BINDING[prefix] .. i) end)
             end
         end
     end
@@ -69,25 +126,30 @@ function Display.ScanBars()
         local button = _G["StanceButton" .. i]
         local id = button and Clean((select(4, GetShapeshiftFormInfo(button:GetID()))))
         local name = id and C_Spell.GetSpellName(id)
-        if name then
-            buttonsByName[name] = buttonsByName[name] or {}
-            table.insert(buttonsByName[name], button)
-            keyByName[name] = keyByName[name] or KeyText("SHAPESHIFTBUTTON" .. i)
-        end
+        if name then AddButton(name, button, function() return KeyText("SHAPESHIFTBUTTON" .. i) end) end
     end
 end
 
-local function Overlay(button)
-    if not button.RotationGuideGlow then
-        local glow = button:CreateTexture(nil, "OVERLAY")
+-- Brillos sobre un boton o un icono: rotacion en verde, cura en rojo, interrupcion en azul
+local GLOWS = {
+    RotationGuideGlow = { 0.3, 1, 0.3, 4, 0 },
+    RotationGuideHeal = { 1, 0.2, 0.2, 6, 1 },
+    RotationGuideKick = { 0.3, 0.65, 1, 8, 2 },
+}
+
+local function Overlay(button, field)
+    field = field or "RotationGuideGlow"
+    if not button[field] then
+        local style = GLOWS[field]
+        local glow = button:CreateTexture(nil, "OVERLAY", nil, style[5])
         glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
         glow:SetBlendMode("ADD")
-        glow:SetVertexColor(0.3, 1, 0.3)
-        glow:SetPoint("TOPLEFT", -4, 4)
-        glow:SetPoint("BOTTOMRIGHT", 4, -4)
-        button.RotationGuideGlow = glow
+        glow:SetVertexColor(style[1], style[2], style[3])
+        glow:SetPoint("TOPLEFT", -style[4], style[4])
+        glow:SetPoint("BOTTOMRIGHT", style[4], -style[4])
+        button[field] = glow
     end
-    return button.RotationGuideGlow
+    return button[field]
 end
 
 local function Glow(name, on)
@@ -96,10 +158,20 @@ local function Glow(name, on)
     end
 end
 
+-- notInterruptible puede llegar secreto en combate: no se compara, lo evalua el juego
+local function ShowIfInterruptible(region, notInterruptible)
+    if issecretvalue and issecretvalue(notInterruptible) then
+        if region.SetAlphaFromBoolean then region:SetAlphaFromBoolean(notInterruptible, 0, 1) else region:SetAlpha(1) end
+    else
+        region:SetAlpha(notInterruptible and 0 or 1)
+    end
+    region:Show()
+end
+
 -- ------------------------------------------
 -- Icono: se arrastra con Mayus pulsada mientras no este bloqueado
 -- ------------------------------------------
-local icon, healIcon
+local icon, healIcon, kickIcon
 
 -- Posiciones de la tecla dentro del icono y su separacion del borde
 Display.POSITIONS = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
@@ -137,6 +209,13 @@ local function CreateIcon()
     icon.texture:SetAllPoints()
     icon.keyText = icon:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     icon.keyText:SetPoint("BOTTOMRIGHT", -2, 2)
+    -- Al cambiar de hechizo aparece grande y encoge a su tamano (como ConRO)
+    icon.pop = icon:CreateAnimationGroup()
+    local grow = icon.pop:CreateAnimation("Scale")
+    grow:SetScaleFrom(1.6, 1.6)
+    grow:SetScaleTo(1, 1)
+    grow:SetDuration(0.25)
+    grow:SetSmoothing("OUT")
     Display.PlaceIcon()
 end
 
@@ -145,6 +224,7 @@ function Display.PlaceIcon()
     local size = ns.db.iconSize
     icon:SetSize(size, size)
     if healIcon then healIcon:SetSize(size, size) end
+    if kickIcon then kickIcon:SetSize(size, size) end
     local p = ns.db.point
     icon:ClearAllPoints()
     icon:SetPoint(p[1], UIParent, p[2], p[3], p[4])
@@ -169,7 +249,8 @@ end
 -- spellID nil = nada que recomendar
 function Display.Show(spellID)
     local name = spellID and C_Spell.GetSpellName(spellID)
-    if name ~= glowing then
+    local changed = name ~= glowing
+    if changed then
         if glowing then Glow(glowing, false) end
         if name and ns.db.glow then Glow(name, true) end
         glowing = name
@@ -181,8 +262,11 @@ function Display.Show(spellID)
     if not icon then CreateIcon() end
     if spellID then
         icon.texture:SetTexture(C_Spell.GetSpellTexture(spellID))
-        icon.keyText:SetText(ns.db.keybind and name and keyByName[name] or "")
+        -- Los iconos del mando, algo mas grandes que la letra para que se distingan
+        local key = (ns.db.keybind and name and keyByName[name] or ""):gsub("{s}", math.floor(ns.db.keybindSize * 1.4))
+        icon.keyText:SetText(key)
         icon:Show()
+        if changed and ns.db.animate then icon.pop:Restart() end
     else
         icon:Hide()
     end
@@ -207,22 +291,9 @@ local function HealCurve()
     return healCurve
 end
 
-local function HealOverlay(button)
-    if not button.RotationGuideHeal then
-        local glow = button:CreateTexture(nil, "OVERLAY", nil, 1)
-        glow:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-        glow:SetBlendMode("ADD")
-        glow:SetVertexColor(1, 0.2, 0.2)
-        glow:SetPoint("TOPLEFT", -6, 6)
-        glow:SetPoint("BOTTOMRIGHT", 6, -6)
-        button.RotationGuideHeal = glow
-    end
-    return button.RotationGuideHeal
-end
-
 local function HealGlow(name, alpha)
     for _, button in ipairs(buttonsByName[name] or {}) do
-        local glow = HealOverlay(button)
+        local glow = Overlay(button, "RotationGuideHeal")
         if alpha then
             glow:SetAlpha(alpha)
             glow:Show()
@@ -232,21 +303,22 @@ local function HealGlow(name, alpha)
     end
 end
 
+-- Icono que acompana al de rotacion, con el brillo de su color (cura o interrupcion)
+local function SideIcon(name, field)
+    local frame = CreateFrame("Frame", name, UIParent)
+    frame:SetSize(ns.db.iconSize, ns.db.iconSize)
+    frame:SetFrameStrata("LOW")
+    frame:SetFrameLevel(20)
+    frame:EnableMouse(false)
+    frame.texture = frame:CreateTexture(nil, "ARTWORK")
+    frame.texture:SetAllPoints()
+    Overlay(frame, field)
+    return frame
+end
+
 -- Icono de cura encima del de rotacion: cuando aparece, lo tapa
 local function CreateHealIcon()
-    healIcon = CreateFrame("Frame", "RotationGuideHealIcon", UIParent)
-    healIcon:SetSize(ns.db.iconSize, ns.db.iconSize)
-    healIcon:SetFrameStrata("LOW")
-    healIcon:SetFrameLevel(20)
-    healIcon:EnableMouse(false)
-    healIcon.texture = healIcon:CreateTexture(nil, "ARTWORK")
-    healIcon.texture:SetAllPoints()
-    local border = healIcon:CreateTexture(nil, "OVERLAY")
-    border:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-    border:SetBlendMode("ADD")
-    border:SetVertexColor(1, 0.2, 0.2)
-    border:SetPoint("TOPLEFT", -6, 6)
-    border:SetPoint("BOTTOMRIGHT", 6, -6)
+    healIcon = SideIcon("RotationGuideHealIcon", "RotationGuideHeal")
 end
 
 -- spellID nil = sin cura lista (o desactivada con /rg heal 0)
@@ -279,11 +351,60 @@ function Display.ShowHeal(spellID)
     healIcon:Show()
 end
 
+-- ------------------------------------------
+-- Interrupcion: el objetivo lanza algo que se puede cortar y tu interrupcion esta lista.
+-- Brillo azul en su boton e icono a la izquierda del de rotacion, que late.
+-- ------------------------------------------
+local kickGlowing
+
+local function KickGlow(name, on, notInterruptible)
+    for _, button in ipairs(buttonsByName[name] or {}) do
+        local glow = Overlay(button, "RotationGuideKick")
+        if on then ShowIfInterruptible(glow, notInterruptible) else glow:Hide() end
+    end
+end
+
+local function CreateKickIcon()
+    kickIcon = SideIcon("RotationGuideKickIcon", "RotationGuideKick")
+    kickIcon:SetPoint("RIGHT", icon, "LEFT", -10, 0)
+    local pulse = kickIcon.RotationGuideKick:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.25)
+    fade:SetDuration(0.3)
+    pulse:Play()
+end
+
+-- spellID: la interrupcion lista (Engine.Next sobre ns.Interrupts), o nil
+function Display.ShowInterrupt(spellID)
+    local casting, notInterruptible
+    if spellID then casting, notInterruptible = ns.State.TargetCast() end
+    local name = casting and C_Spell.GetSpellName(spellID) or nil
+    if kickGlowing and kickGlowing ~= name then KickGlow(kickGlowing, false) end
+    kickGlowing = name
+    -- notInterruptible nil (no se sabe) cuenta como interrumpible, como en la barra del juego
+    if name and ns.db.glow then KickGlow(name, true, notInterruptible) end
+    if not (name and ns.db.icon) then
+        if kickIcon then kickIcon:Hide() end
+        return
+    end
+    if not icon then
+        CreateIcon()
+        icon:Hide()
+    end
+    if not kickIcon then CreateKickIcon() end
+    kickIcon.texture:SetTexture(C_Spell.GetSpellTexture(spellID))
+    ShowIfInterruptible(kickIcon, notInterruptible)
+end
+
 -- Tras cambiar barras hay que volver a pintar el brillo sobre los botones nuevos
 function Display.Refresh()
     if glowing then Glow(glowing, false) end
     glowing = nil
     if healGlowing then HealGlow(healGlowing, nil) end
     healGlowing = nil
+    if kickGlowing then KickGlow(kickGlowing, false) end
+    kickGlowing = nil
     Display.ScanBars()
 end

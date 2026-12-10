@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- El cazador cambia de lista segun la distancia: a melee golpes cuerpo a
 -- cuerpo, lejos los disparos. El Disparo automatico va solo y no se lista.

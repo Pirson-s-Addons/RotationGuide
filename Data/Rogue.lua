@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- Guias de WoW Forever (parche 1.60.1). Ambush, Backstab y Riposte solo son
 -- "usables" con daga, en sigilo o tras parar: basta con listarlas.
@@ -74,4 +75,9 @@ ns.Heals.ROGUE = {
     { spell = 5277 },                                           -- Evasion
     { spell = 20594 },                                          -- Stoneform
     { spell = 1856 },                                           -- Vanish
+}
+
+-- Interrupcion: se resalta cuando el objetivo lanza algo que se puede cortar
+ns.Interrupts.ROGUE = {
+    { spell = 1766 },                                           -- Kick
 }

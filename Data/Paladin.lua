@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- WoW Forever: el Juicio ya no consume el sello, asi que es un boton mas.
 -- Mando sustituye a Rectitud en cuanto se conoce; la proteccion en grupo
@@ -8,9 +9,12 @@ ns.Heals = ns.Heals or {}
 -- bajo el 20 %. Exorcismo y Colera sagrada (solo no-muertos y demonios) no
 -- se listan: el motor no distingue el tipo de criatura.
 
-local COMMAND     = { spell = 20375, on = "player", missing = { 20375 }, dur = 30 } -- Seal of Command
-local FURY        = { spell = 1311649, on = "player", missing = { 1311649 }, dur = 30 } -- Seal of Fury
-local RIGHTEOUS   = { spell = 20154, on = "player", missing = { 20375, 20154, 21084 }, dur = 30 } -- Seal of Righteousness
+-- Solo se lleva un sello: con cualquiera puesto no se pide otro (antes Furia y Rectitud
+-- se pedian el uno al otro). Rectitud (dos ids), Mando, Furia, Luz, Sabiduria, Justicia, Cruzado.
+local SEALS = { 20154, 21084, 20375, 1311649, 20165, 20166, 20164, 21082 }
+local COMMAND     = { spell = 20375, on = "player", missing = SEALS, dur = 30 }   -- Seal of Command
+local FURY        = { spell = 1311649, on = "player", missing = SEALS, dur = 30 } -- Seal of Fury
+local RIGHTEOUS   = { spell = 20154, on = "player", missing = SEALS, dur = 30 }   -- Seal of Righteousness
 local JUDGEMENT   = { spell = 20271 }                                        -- Judgement
 local HAMMER      = { spell = 24275 }                                        -- Hammer of Wrath
 local HOLY_STRIKE = { spell = 679 }                                          -- Holy Strike

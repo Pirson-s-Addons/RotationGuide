@@ -4,8 +4,8 @@ local L = ns.L
 -- ==========================================
 -- PLAN DE TALENTOS en la ventana de talentos del juego
 -- ==========================================
--- Un desplegable junto al buscador elige la rama y la build (las de Data/Talents.lua,
--- la misma eleccion que la guia del libro). Sobre cada talento de la build que falta
+-- Un desplegable junto al buscador elige la rama y la build (las de Data/Talents.lua y las
+-- propias de Core/Builds.lua, la misma eleccion que la guia del libro). Sobre cada talento de la build que falta
 -- pinta su orden (1 = el siguiente) y cuantos puntos poner; en verde lo que ya
 -- puedes poner, en amarillo lo que viene despues. En rojo, los puntos que sobran
 -- (talentos que la build no lleva, o con mas rango): "-N" a quitar.
@@ -26,35 +26,21 @@ local function PlanSpec()
     return spec
 end
 
-local function BuildIndex(spec, builds)
-    local index = ns.char and ns.char.talentBuild and ns.char.talentBuild[spec]
-    return builds[index] and index or 1
-end
-
-local function Choose(spec, index)
+-- build nil: solo la rama (0 = no marcar talentos)
+local function Choose(spec, build)
     if not ns.char then return end
     ns.SetPlan(spec)
-    if index then
-        ns.char.talentBuild = ns.char.talentBuild or {}
-        ns.char.talentBuild[spec] = index
-    end
+    if build then ns.Builds.Remember(spec, build) end
     ns.TalentPlanner.Refresh()
     -- La build elige la rama de la rotacion (DetectSpec); LoadRotation tambien repinta la guia
     if ns.db and ns.LoadRotation then ns.LoadRotation() end
 end
 
 local function Menu(_, root)
-    local talents = ns.Talents[ns.class] or {}
     for spec, info in ipairs(ns.Rotations[ns.class] or {}) do
-        local builds = talents[spec]
-        if builds then
-            local sub = root:CreateButton(info.name)
-            for index, build in ipairs(builds) do
-                sub:CreateRadio(L["BUILD_" .. build.name],
-                    function() return PlanSpec() == spec and BuildIndex(spec, builds) == index end,
-                    function() Choose(spec, index) end)
-            end
-        end
+        ns.BuildMenu(root:CreateButton(info.name), spec,
+            function(build) return PlanSpec() == spec and ns.Builds.Selected(spec) == build end,
+            function(build) Choose(spec, build) end)
     end
     root:CreateDivider()
     root:CreateRadio(L.TALENT_PLAN_OFF, function() return PlanSpec() == 0 end, function() Choose(0) end)
@@ -131,13 +117,12 @@ local function Paint()
 
     local spec = PlanSpec()
     local specs = ns.Rotations[ns.class] or {}
-    local builds = ns.Talents[ns.class] and ns.Talents[ns.class][spec]
-    if not builds then
+    local build = spec ~= 0 and ns.Builds.Selected(spec)
+    if not build then
         dropdown:OverrideText(L.TALENT_PLAN_OFF)
         return
     end
-    local build = builds[BuildIndex(spec, builds)]
-    dropdown:OverrideText((specs[spec] and specs[spec].name or "?") .. ": " .. L["BUILD_" .. build.name])
+    dropdown:OverrideText((specs[spec] and specs[spec].name or "?") .. ": " .. ns.Builds.Label(build))
 
     -- Botones por id de hechizo y por nombre; rangos con lo que esta sin aplicar
     local bySpell, byName, ranks, spent = {}, {}, {}, 0
@@ -219,7 +204,8 @@ local function Request()
     C_Timer.After(0, Paint)
 end
 
-ns.TalentPlanner = { Refresh = Request }
+-- Choose: tambien desde la guia del libro (su desplegable de build), que se usa con mando
+ns.TalentPlanner = { Refresh = Request, Choose = Choose }
 
 local function Create()
     frame = PlayerSpellsFrame and PlayerSpellsFrame.TalentsFrame

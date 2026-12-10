@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- Disciplina y Sagrado: rotacion de dano (Smite) para subir de nivel o en solitario.
 -- Las curas dependen de la vida del grupo, que en combate es secreta.
@@ -63,4 +64,9 @@ ns.Heals.PRIEST = {
     { spell = 17, on = "player", aura = 6788, missing = true, dur = 15 }, -- Power Word: Shield
     { spell = 2061 },                                           -- Flash Heal
     { spell = 2050 },                                           -- Lesser Heal
+}
+
+-- Interrupcion: se resalta cuando el objetivo lanza algo que se puede cortar
+ns.Interrupts.PRIEST = {
+    { spell = 15487 },                                          -- Silence (talento de Sombras)
 }

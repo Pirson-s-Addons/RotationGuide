@@ -16,6 +16,8 @@ local DEFAULTS = {
     keybindPos = "BOTTOMRIGHT",
     iconSize = 48,
     healAt = 40,
+    interrupt = true,
+    animate = true,
     spellbookTab = true,
     point = { "CENTER", "CENTER", 0, -180 },
 }
@@ -23,7 +25,7 @@ ns.DEFAULTS = DEFAULTS
 
 local INTERVAL = 0.1
 local Clean = ns.Clean
-local rules, heals
+local rules, heals, kicks
 
 local function Print(text)
     print("|cffd597ffRotation Guide|r: " .. text)
@@ -158,6 +160,7 @@ local function LoadRotation()
         rules = spec and spec.rules
     end
     heals = ns.Heals[ns.class] or {}
+    kicks = ns.Interrupts[ns.class] or {}
     ns.State.CacheSpellbook()
     ns.State.SetTracking(ns.Engine.TrackIndex(ns.Engine.Join(rules or {}, heals)))
     ns.Display.Refresh()
@@ -225,14 +228,16 @@ ticker:SetScript("OnUpdate", function(_, delta)
     elapsed = elapsed + delta
     if elapsed < INTERVAL then return end
     elapsed = 0
-    local spellID, healID
+    local spellID, healID, kickID
     if rules and ns.db.enabled then
         spellID = ns.Engine.Next(rules, ns.State)
         healID = ns.db.healAt > 0 and ns.Engine.Next(heals, ns.State, true) or nil
+        kickID = ns.db.interrupt and ns.Engine.Next(kicks, ns.State) or nil
     end
     ns.nextSpell, ns.nextHeal = spellID, healID
     ns.Display.Show(spellID)
     ns.Display.ShowHeal(healID)
+    ns.Display.ShowInterrupt(kickID)
 end)
 
 local events = CreateFrame("Frame")
@@ -245,6 +250,7 @@ events:RegisterEvent("TRAIT_CONFIG_UPDATED")
 events:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED") -- principal / secundario: cada uno con su build
 events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 events:RegisterEvent("UPDATE_BINDINGS")
+pcall(events.RegisterEvent, events, "INPUT_DEVICE_INTERFACE_TRANSITION") -- interfaz de mando o de teclado: otras barras
 events:RegisterEvent("UPDATE_MACROS")
 events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 events:RegisterEvent("PLAYER_TARGET_CHANGED")
@@ -270,6 +276,8 @@ events:SetScript("OnEvent", function(_, event, arg1, _, arg3)
     elseif event == "ACTIONBAR_SLOT_CHANGED" or event == "UPDATE_MACROS"
         or event == "UPDATE_SHAPESHIFT_FORMS" or event == "UPDATE_BINDINGS" then
         ns.Display.Refresh()
+    elseif event == "INPUT_DEVICE_INTERFACE_TRANSITION" then
+        C_Timer.After(1, ns.Display.Refresh) -- las barras se montan despues del evento
     elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
         ns.State.OnCast(arg3)
     elseif event == "PLAYER_TARGET_CHANGED" then
@@ -301,6 +309,8 @@ SlashCmdList.ROTATIONGUIDE = function(message)
         Toggle("forceSingle", L.SINGLE_ON, L.SINGLE_OFF)
     elseif command == "icon" then
         Toggle("icon", L.ICON_ON, L.ICON_OFF)
+    elseif command == "interrupt" or command == "kick" then
+        Toggle("interrupt", L.INTERRUPT_ON, L.INTERRUPT_OFF)
     elseif command == "glow" then
         Toggle("glow", L.GLOW_ON, L.GLOW_OFF)
         ns.Display.Refresh()
@@ -327,10 +337,4 @@ SlashCmdList.ROTATIONGUIDE = function(message)
     else
         Print(L.HELP)
     end
-end
-
--- Menu de addons del minimapa (## AddonCompartmentFunc del .toc): lo mismo que el comando
-function RotationGuide_OnAddonCompartmentClick()
-    local open = SlashCmdList and SlashCmdList.ROTATIONGUIDE
-    if open then open("") end
 end

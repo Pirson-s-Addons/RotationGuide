@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- Los totems se rastrean como "aura" del jugador durante su duracion.
 -- En Forever los totems de buff duran 5 min y Fire Nova estalla en el totem de fuego.
@@ -80,4 +81,9 @@ ns.Heals.SHAMAN = {
     { spell = 408521 },                                         -- Riptide
     { spell = 8004 },                                           -- Lesser Healing Wave
     { spell = 331 },                                            -- Healing Wave
+}
+
+-- Interrupcion: se resalta cuando el objetivo lanza algo que se puede cortar
+ns.Interrupts.SHAMAN = {
+    { spell = 8042 },                                           -- Earth Shock (interrumpe en Classic)
 }

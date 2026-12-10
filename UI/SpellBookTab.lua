@@ -11,7 +11,11 @@ local L = ns.L
 -- Al pulsarla, el libro tapa sus paginas con el mismo pergamino y muestra la
 -- guia (UI/Guide.lua): con el libro grande, en las dos paginas. Encima de la
 -- pestana del juego que estaba elegida se pinta otra sin brillo: pulsarla (o
--- cualquier otra) vuelve al libro. Con el modo mando no sale, como WhatsTraining.
+-- cualquier otra) vuelve al libro.
+-- Con mando: en el libro, la guia se recorre con UI/GamepadNav.lua (B vuelve al libro). Con
+-- la interfaz de mando del juego el libro lo lleva su navegacion, que no deja meter la
+-- nuestra: la pestana no sale (como WhatsTraining) y /rg guide abre las mismas paginas en
+-- una ventana propia.
 
 local LOGO = "Interface\\AddOns\\RotationGuide\\img\\logo_rg"
 local SKIN = {
@@ -28,7 +32,7 @@ local GAP, TAB_WIDTH = 8, 44
 local MIN_SEARCH = 120           -- mas estrecho no: entonces la pestana cuelga bajo la fila
 local PAGE_LEFT, PAGE_RIGHT, PAGE_TOP, PAGE_BOTTOM = 65, 45, -90, 15
 
-local book, root, launcher, returnTab, attic, page, right
+local book, root, launcher, returnTab, attic, page, right, window
 local covers = {}
 local active, shownTab, pending, queued
 
@@ -187,12 +191,16 @@ end
 -- ------------------------------------------
 local Activate, WatchWhatsTraining
 
+local function GamepadUI()
+    return InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() or false
+end
+
 local function Sync()
     if not book then return end
     WatchWhatsTraining()
     local tabs = book.CategoryTabSystem
     local preview = book.SearchPreviewContainer
-    local gamepad = InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()
+    local gamepad = GamepadUI()
     if gamepad or tabs.selectedTabID ~= shownTab or book.SearchBox:HasFocus() or (preview and preview:IsShown()) then
         active = false
     end
@@ -288,8 +296,86 @@ function WatchWhatsTraining()
     end)
 end
 
--- /rg guide: abre el libro en la guia; si ya esta en ella, cierra el libro
+-- ------------------------------------------
+-- Ventana propia (interfaz de mando del juego): el pergamino del libro y sus dos paginas
+-- ------------------------------------------
+local WINDOW_PAGE = 380
+
+-- Las paginas de la guia, en el libro (root) o en la ventana
+local function MovePages(inWindow)
+    local host = inWindow and window or root
+    for _, frame in ipairs({ page, right }) do
+        frame:SetParent(host)
+        frame:SetFrameLevel(host:GetFrameLevel() + 2) -- en el libro, Sync la vuelve a poner
+        frame:ClearAllPoints()
+    end
+    if inWindow then
+        page:SetPoint("TOPLEFT", host, "TOPLEFT", 30, -40)
+        page:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 30, 10)
+        right:SetPoint("TOPRIGHT", host, "TOPRIGHT", -20, -40)
+        right:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -20, 10)
+        page:SetWidth(WINDOW_PAGE)
+        right:SetWidth(WINDOW_PAGE)
+        right:Show()
+    else
+        page:SetPoint("TOPLEFT", root, "TOPLEFT", PAGE_LEFT, PAGE_TOP)
+        page:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", PAGE_LEFT, PAGE_BOTTOM)
+        right:SetPoint("TOPRIGHT", root, "TOPRIGHT", -PAGE_RIGHT, PAGE_TOP)
+        right:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -PAGE_RIGHT, PAGE_BOTTOM)
+    end
+end
+
+local function CreateWindow()
+    window = CreateFrame("Frame", "RotationGuideWindow", UIParent)
+    window:Hide()
+    window:SetSize(WINDOW_PAGE * 2 + 90, 620)
+    window:SetPoint("CENTER")
+    window:SetFrameStrata("HIGH")
+    window:SetToplevel(true)
+    window:SetClampedToScreen(true)
+    window:EnableMouse(true)
+    window:SetMovable(true)
+    window:RegisterForDrag("LeftButton")
+    window:SetScript("OnDragStart", window.StartMoving)
+    window:SetScript("OnDragStop", window.StopMovingOrSizing)
+    table.insert(UISpecialFrames, "RotationGuideWindow") -- Esc la cierra
+    local backing = window:CreateTexture(nil, "BACKGROUND")
+    backing:SetAllPoints()
+    backing:SetColorTexture(BACKING[1], BACKING[2], BACKING[3], 1)
+    local left = window:CreateTexture(nil, "BACKGROUND", nil, 1)
+    left:SetAtlas(SKIN.pageLeft)
+    left:SetPoint("TOPLEFT")
+    left:SetPoint("BOTTOMRIGHT", window, "BOTTOM")
+    local rightArt = window:CreateTexture(nil, "BACKGROUND", nil, 1)
+    rightArt:SetAtlas(SKIN.pageRight)
+    rightArt:SetPoint("TOPLEFT", window, "TOP")
+    rightArt:SetPoint("BOTTOMRIGHT")
+    local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -4, -4)
+    window:SetScript("OnShow", function() PlaySound(SOUNDKIT.IG_SPELLBOOK_OPEN) end)
+    window:SetScript("OnHide", function()
+        PlaySound(SOUNDKIT.IG_SPELLBOOK_CLOSE)
+        MovePages(false)
+    end)
+    ns.GamepadNavFor(window) -- con mando, sus botones son de la ventana (UI/GamepadNav.lua)
+end
+
+local function ToggleWindow()
+    if window and window:IsShown() then return window:Hide() end
+    -- Las paginas usan plantillas del libro: se cargan con el (sin abrirlo)
+    if not page and PlayerSpellsFrame_LoadUI then PlayerSpellsFrame_LoadUI() end
+    if not page then return end
+    if not window then CreateWindow() end
+    if book and book:IsVisible() then HideUIPanel(PlayerSpellsFrame) end
+    MovePages(true)
+    window:Show()
+end
+
+-- /rg guide: abre el libro en la guia; si ya esta en ella, cierra el libro.
+-- Con la interfaz de mando del juego, la ventana propia.
 function ns.SpellBookGuide()
+    if GamepadUI() then return ToggleWindow() end
+    if window and window:IsShown() then window:Hide() end
     if book and book:IsVisible() then
         if active then HideUIPanel(PlayerSpellsFrame) else Activate(true) end
         return
@@ -338,14 +424,20 @@ local function Create()
     returnTab:SetScript("OnClick", function() Activate(false) end)
 
     page = CreateFrame("Frame", "RotationGuideGuide", root)
-    page:SetPoint("TOPLEFT", root, "TOPLEFT", PAGE_LEFT, PAGE_TOP)
-    page:SetPoint("BOTTOMLEFT", root, "BOTTOMLEFT", PAGE_LEFT, PAGE_BOTTOM)
     page:SetWidth(600)
     right = CreateFrame("Frame", "RotationGuideGuideRight", root)
-    right:SetPoint("TOPRIGHT", root, "TOPRIGHT", -PAGE_RIGHT, PAGE_TOP)
-    right:SetPoint("BOTTOMRIGHT", root, "BOTTOMRIGHT", -PAGE_RIGHT, PAGE_BOTTOM)
     right:SetWidth(600)
+    MovePages(false)
     ns.Guide.Build(page, right)
+
+    -- Con mando (sin la interfaz de mando del juego), la guia se recorre con UI/GamepadNav.lua:
+    -- B vuelve al libro, como la pestana del juego que estaba elegida
+    root.padCanGoBack = function() return true end
+    root.padGoBack = function()
+        Activate(false)
+        return true
+    end
+    ns.GamepadNavFor(root)
 
     -- Eventos y no hooksecurefunc, como WhatsTraining (con taintLog se porta mal)
     for _, event in ipairs({ "SpellBookFrame.Show", "SpellBookFrame.Hide", "SpellBookFrame.DisplayedSpellsChanged" }) do

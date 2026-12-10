@@ -116,14 +116,25 @@ local function CreateGeneral()
     local icon = Checkbox("icon", x + 20, -129)
     local locked = Checkbox("locked", x + 40, -153)
     local keybind = Checkbox("keybind", x + 40, -177)
-    local single = Checkbox("forceSingle", x + 20, -201)
+    local animate = Checkbox("animate", x + 40, -201)
+    local interrupt = Checkbox("interrupt", x + 300, -105)
+    local single = Checkbox("forceSingle", x + 300, -129)
+    -- Boton del minimapa: su ajuste es de la cuenta (UI/Minimap.lua), no de ns.db
+    local minimap = CreateFrame("CheckButton", "RotationGuide_minimap", panel, "InterfaceOptionsCheckButtonTemplate")
+    minimap:SetPoint("TOPLEFT", x + 300, -153)
+    _G[minimap:GetName() .. "Text"]:SetText(L.OPT_MINIMAP)
+    minimap:SetScript("OnClick", function(self) ns.SetMinimapShown(self:GetChecked() and true or false) end)
+    AddTooltip(minimap, L.OPT_MINIMAP_TIP)
+    refreshers[#refreshers + 1] = function() minimap:SetChecked(ns.MinimapShown()) end
     refreshers[#refreshers + 1] = function()
         local on = ns.db.enabled
         SetActive(glow, on)
         SetActive(icon, on)
+        SetActive(interrupt, on)
         SetActive(single, on)
         SetActive(locked, on and ns.db.icon)
         SetActive(keybind, on and ns.db.icon)
+        SetActive(animate, on and ns.db.icon)
     end
     Line(-236)
 
@@ -263,6 +274,7 @@ local root = ns.CreateAbout({
         { "/rg guide", L.CMD_GUIDE },
         { "/rg editor", L.CMD_EDITOR },
         { "/rg single", L.CMD_SINGLE },
+        { "/rg interrupt", L.CMD_INTERRUPT },
         { "/rg heal <%>", L.CMD_HEAL },
         { "/rg reset", L.CMD_RESET },
         { "/rg status", L.CMD_STATUS },

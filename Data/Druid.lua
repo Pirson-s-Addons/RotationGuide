@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- Formas: 0 sin forma, 1 gato, 5 oso, 8 oso temible, 31 lechucico. Cada rama
 -- recomienda segun la forma en la que estas: no te saca de oso para lanzar
@@ -85,4 +86,9 @@ ns.Heals.DRUID = {
     { spell = 774, form = 0, on = "player", missing = true, dur = 12 }, -- Rejuvenation
     { spell = 8936, form = 0 },                                 -- Regrowth
     { spell = 5185, form = 0 },                                 -- Healing Touch
+}
+
+-- Interrupcion: se resalta cuando el objetivo lanza algo que se puede cortar
+ns.Interrupts.DRUID = {
+    { spell = 1238122 },                                        -- Feral Charge (forma de oso)
 }

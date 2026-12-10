@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 local EVOCATION = { spell = 12051, lowMana = true }  -- Evocation
 
@@ -87,4 +88,9 @@ ns.Heals.MAGE = {
     { spell = 11426 },                                          -- Ice Barrier
     { spell = 1463, on = "player", missing = true, dur = 60 },  -- Mana Shield
     { spell = 11958 },                                          -- Ice Block
+}
+
+-- Interrupcion: se resalta cuando el objetivo lanza algo que se puede cortar
+ns.Interrupts.MAGE = {
+    { spell = 2139 },                                           -- Counterspell
 }

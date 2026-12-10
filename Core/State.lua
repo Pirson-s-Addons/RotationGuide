@@ -304,6 +304,21 @@ end
 
 local ELITE = { elite = true, rareelite = true, worldboss = true }
 
+-- Lanzamiento del objetivo: true y su notInterruptible, o false si no lanza nada. En
+-- combate llegan secretos: el nombre solo se mira si existe y notInterruptible lo pinta
+-- Display con SetAlphaFromBoolean, sin compararlo aqui.
+local function Casting(name)
+    return issecretvalue and issecretvalue(name) or name ~= nil
+end
+
+function S.TargetCast()
+    local ok, name, _, _, _, _, _, _, notInterruptible = pcall(UnitCastingInfo, "target")
+    if ok and Casting(name) then return true, notInterruptible end
+    local okChannel, channel, _, _, _, _, _, channelNot = pcall(UnitChannelInfo, "target")
+    if okChannel and Casting(channel) then return true, channelNot end
+    return false
+end
+
 function S.Elite()
     if ELITE[Clean(UnitClassification("target")) or ""] then return true end
     return Clean(UnitLevel("target")) == -1  -- calavera: jefe

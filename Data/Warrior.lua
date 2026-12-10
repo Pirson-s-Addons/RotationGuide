@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- Formas: 17 Batalla, 18 Defensiva, 19 Rabia.
 -- Ejecutar, Abrumar, Revancha, Carga y Arremetida victoriosa solo son "usables"
@@ -104,4 +105,10 @@ ns.Heals.WARRIOR = {
     { spell = 12975 },                                          -- Last Stand
     { spell = 871 },                                            -- Shield Wall
     { spell = 20594 },                                          -- Stoneform (enano)
+}
+
+-- Interrupcion: se resalta cuando el objetivo lanza algo que se puede cortar
+ns.Interrupts.WARRIOR = {
+    { spell = 6552 },                                           -- Pummel (Rabia)
+    { spell = 72 },                                             -- Shield Bash (con escudo)
 }

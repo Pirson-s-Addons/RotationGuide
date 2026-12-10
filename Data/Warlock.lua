@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 ns.Rotations = ns.Rotations or {}
 ns.Heals = ns.Heals or {}
+ns.Interrupts = ns.Interrupts or {}
 
 -- En Forever Agonia y Fatalidad son Perdiciones (Banes): el brujo lleva una
 -- perdicion y una maldicion suyas a la vez en cada objetivo.
