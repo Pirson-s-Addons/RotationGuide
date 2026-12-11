@@ -138,7 +138,7 @@ local function UpdateSpecTabs(page, specs)
         tab.name:SetShadowColor(0, 0, 0, selected and 1 or 0)
         local points = string.format(L.GUIDE_SPEC_POINTS, ns.TabPoints and ns.TabPoints(index) or 0)
         if index == ns.spec then
-            tab.info:SetText(points .. " · " .. L.GUIDE_SPEC_YOURS)
+            tab.info:SetText(points .. " • " .. L.GUIDE_SPEC_YOURS)
             tab.info:SetTextColor(unpack(selected and { 0.55, 1, 0.40 } or INK.available))
         else
             tab.info:SetText(points)
@@ -521,7 +521,7 @@ local function Talents(specs)
         local last = 9 + spent
         local rank = math.min(ranks[spell] or ranks[ns.State.NameOf(spell) or ""] or 0, target)
         local when = first == last and string.format(L.GUIDE_LEVEL, first) or string.format(L.GUIDE_LEVELS, first, last)
-        if tree ~= shown and specs[tree] then when = when .. " · " .. specs[tree].name end
+        if tree ~= shown and specs[tree] then when = when .. " • " .. specs[tree].name end
         local status, color, hint
         if rank >= target then
             status, color = "known", INK.body
