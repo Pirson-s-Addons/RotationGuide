@@ -9,8 +9,7 @@ ns.Display = Display
 
 local Clean = ns.Clean
 
--- Barras de Blizzard; las de otros addons (Bartender, ElvUI...) no se leen.
--- shortcut: solo barras de Blizzard; si un jugador usa otra, el icono sigue sirviendo
+-- Barras de Blizzard; las de Bartender4, ElvUI y Dominos, en ScanAddonBars
 local BARS = {
     "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
     "MultiBarRightButton", "MultiBarLeftButton", "MultiBar5Button",
@@ -65,7 +64,7 @@ end
 local function AddButton(name, button, key)
     buttonsByName[name] = buttonsByName[name] or {}
     table.insert(buttonsByName[name], button)
-    keyByName[name] = keyByName[name] or key()
+    if (keyByName[name] or "") == "" then keyByName[name] = key() end
 end
 
 -- Icono de un boton del mando (PAD1, PADLTRIGGER...) con los dibujos del mando conectado
@@ -105,6 +104,36 @@ local function ScanGamepadBars()
     end
 end
 
+local function ScanLibButtons(lib)
+    for button in pairs(lib:GetAllButtons()) do
+        local kind, slot = button:GetAction()
+        for _, name in ipairs(kind == "action" and SpellNamesInSlot(slot) or {}) do
+            AddButton(name, button, function()
+                local config = button.config or {}
+                local key = config.keyBoundTarget and KeyText(config.keyBoundTarget) or ""
+                if key ~= "" or not button:GetName() then return key end
+                return KeyText(("CLICK %s:%s"):format(button:GetName(), config.keyBoundClickButton or "LeftButton"))
+            end)
+        end
+    end
+end
+
+-- Barras de otros addons. Bartender4 y ElvUI usan LibActionButton (ElvUI, su copia con otro
+-- nombre); Dominos aprovecha los botones de Blizzard y crea DominosActionButton<n> para el resto.
+local function ScanAddonBars()
+    if LibStub and LibStub.IterateLibraries then
+        for lib, api in LibStub:IterateLibraries() do
+            if lib:find("^LibActionButton%-1%.0") and api.GetAllButtons then ScanLibButtons(api) end
+        end
+    end
+    for i = 1, Dominos and 168 or 0 do
+        local button = _G["DominosActionButton" .. i]
+        for _, name in ipairs(button and SpellNamesInSlot(button:GetAttribute("action")) or {}) do
+            AddButton(name, button, function() return KeyText(button:GetAttribute("commandName") or "") end)
+        end
+    end
+end
+
 function Display.ScanBars()
     wipe(buttonsByName)
     wipe(keyByName)
@@ -113,6 +142,7 @@ function Display.ScanBars()
     if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then
         return ScanGamepadBars()
     end
+    ScanAddonBars() -- antes: sus teclas mandan sobre las de las barras de Blizzard que esconden
     for _, prefix in ipairs(BARS) do
         for i = 1, 12 do
             local button = _G[prefix .. i]
