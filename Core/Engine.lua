@@ -53,7 +53,8 @@ local function Missing(rule, S)
 end
 
 -- Condiciones baratas primero: las de aura pueden consultar la API varias veces
-local function Passes(rule, S)
+-- totem: el estado ya sabe que su elemento esta libre; el aura no cuenta
+local function Passes(rule, S, totem)
     if rule.elite and not S.Elite() then return false end
     if rule.noPet and S.HasPet() then return false end
     if rule.group ~= nil and S.InGroup() ~= rule.group then return false end
@@ -68,7 +69,7 @@ local function Passes(rule, S)
     if rule.cp and (S.ComboPoints() or -1) < rule.cp then return false end
     if rule.lowMana and not S.LowMana() then return false end
     if rule.ifUnknown and S.Known(rule.ifUnknown) then return false end
-    if rule.missing and not Missing(rule, S) then return false end
+    if rule.missing and not totem and not Missing(rule, S) then return false end
     if rule.has and not S.AuraActive(rule.has, "player") then return false end
     if rule.hasStacks and S.Stacks(rule.has, "player") < rule.hasStacks then return false end
     if rule.stacksBelow and S.Stacks(AuraOf(rule), UnitOf(rule)) >= rule.stacksBelow then return false end
@@ -82,11 +83,15 @@ local function Gate(rule, S)
     return S.HasEnemy()
 end
 
+-- Un totem con missing solo se pide si su elemento esta libre, sea cual sea el totem puesto,
+-- y se pide el que el jugador lleva en su barra (S.TotemFor).
 -- Devuelve el id (rango conocido) del siguiente hechizo y su regla, o nil
 function Engine.Next(rules, S, ungated)
     for _, rule in ipairs(rules) do
         local id = S.Known(rule.spell)
-        if id and (ungated or Gate(rule, S)) and S.Ready(id) and Passes(rule, S) then
+        local totem = id and rule.missing and S.TotemSlot(id)
+        if totem then id = S.TotemFor(totem, id) end
+        if id and (ungated or Gate(rule, S)) and S.Ready(id) and Passes(rule, S, totem) then
             return id, rule
         end
     end

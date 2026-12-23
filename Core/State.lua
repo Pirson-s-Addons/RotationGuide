@@ -26,8 +26,11 @@ ns.Clean = Clean
 -- ------------------------------------------
 local bookByName = {}
 
+local totemSlots -- totems: nombre -> elemento; se rehace con el libro
+
 function S.CacheSpellbook()
     wipe(bookByName)
+    totemSlots = nil
     local line = 1
     while true do
         local info = C_SpellBook.GetSpellBookSkillLineInfo(line)
@@ -43,6 +46,40 @@ function S.CacheSpellbook()
         end
         line = line + 1
     end
+end
+
+-- Hechizos conocidos que nombran las lineas /cast, /use y similares de una macro (en el
+-- idioma del cliente o en ingles), en orden
+local CAST_COMMANDS = { "CAST", "USE", "CASTSEQUENCE", "CASTRANDOM", "USERANDOM" }
+
+function S.SpellsInMacro(body)
+    local commands = {}
+    for _, token in ipairs(CAST_COMMANDS) do
+        commands["/" .. token:lower()] = true
+        for i = 1, 8 do
+            local slash = _G["SLASH_" .. token .. i]
+            if slash then commands[slash:lower()] = true end
+        end
+    end
+    local known = {}
+    for name in pairs(bookByName) do known[name:lower()] = name end
+    local out, seen = {}, {}
+    for line in (body or ""):gmatch("[^\r\n]+") do
+        local command, rest = line:match("^%s*(/%S+)%s+(.+)$")
+        if command and commands[command:lower()] then
+            rest = rest:gsub("%b[]", ";"):gsub("reset=%S+", "")
+            for text in rest:gmatch("[^;,]+") do
+                text = text:match("^%s*!?%s*(.-)%s*$"):lower()
+                -- "Descarga(Rango 2)": sin el rango
+                local name = known[text] or known[(text:gsub("%s*%b()$", ""))]
+                if name and not seen[name] then
+                    seen[name] = true
+                    table.insert(out, name)
+                end
+            end
+        end
+    end
+    return out
 end
 
 -- Hechizos del libro (rango mas alto), ordenados por nombre: para el editor
@@ -115,6 +152,7 @@ end
 -- Auras: API cuando se puede, rastreo propio cuando no
 -- ------------------------------------------
 local track = { player = {} }
+local placed = {} -- totems: elemento -> cuando caduca
 local trackByName = {}
 
 local function TargetKey()
@@ -138,6 +176,7 @@ end
 
 function S.OnCast(spellID)
     spellID = Clean(spellID)
+    if spellID then S.OnTotemCast(spellID) end
     local entries = spellID and trackByName[NameOf(spellID) or ""]
     if not entries then return end
     local now = GetTime()
@@ -165,12 +204,87 @@ end
 
 function S.ForgetAll()
     wipe(track)
+    wipe(placed)
     track.player = {}
 end
 
 -- Sin GUID legible la clave es "target": no sobrevive a un cambio de objetivo
 function S.OnTargetChanged()
     track.target = nil
+end
+
+-- ------------------------------------------
+-- Totems: que elemento tiene ya uno puesto
+-- ------------------------------------------
+-- Fuera de combate lo dice GetTotemInfo. En combate llega secreto: valen el objeto de
+-- duracion del juego (pintado en un Cooldown oculto, como los cooldowns) y lo que se ha lanzado.
+-- ponytail: si matan un totem en combate, lo lanzado lo da por puesto hasta que caduque
+local TOTEM_SLOTS = 4
+local SUMMONS = { [66842] = true, [66843] = true, [66844] = true } -- Llamada de los elementos, ancestros, espiritus
+local RECALL = 36936                                               -- Retirada totemica
+local UNKNOWN_TOTEM = 60 -- segundos de un totem que no sale en la rotacion
+
+local function CacheTotems()
+    totemSlots = {}
+    if ns.class ~= "SHAMAN" or not GetMultiCastTotemSpells then return end
+    for slot = 1, TOTEM_SLOTS do
+        local ok, spells = pcall(function() return { GetMultiCastTotemSpells(slot) } end)
+        for _, id in ipairs(ok and spells or {}) do
+            local name = Clean(id) and NameOf(id)
+            if name then totemSlots[name] = slot end
+        end
+    end
+end
+
+-- Elemento de un totem (nil si no lo es o el juego no da la lista)
+function S.TotemSlot(id)
+    if ns.class ~= "SHAMAN" then return nil end
+    if not totemSlots then CacheTotems() end
+    return totemSlots[NameOf(id) or ""]
+end
+
+local function PlaceTotem(slot, name)
+    local duration = UNKNOWN_TOTEM
+    for _, entry in ipairs(trackByName[name] or {}) do duration = entry.dur end
+    placed[slot] = GetTime() + duration
+end
+
+function S.OnTotemCast(id)
+    if ns.class ~= "SHAMAN" then return end
+    if SUMMONS[id] then
+        for slot = 1, TOTEM_SLOTS do
+            local name = ns.Display.TotemInBar(slot)
+            if name then PlaceTotem(slot, name) end
+        end
+    elseif id == RECALL then
+        wipe(placed)
+    else
+        local slot = S.TotemSlot(id)
+        if slot then PlaceTotem(slot, NameOf(id)) end
+    end
+end
+
+local function TotemPlaced(slot)
+    local ok, have, _, start, duration = pcall(GetTotemInfo, slot)
+    if ok and not (issecretvalue and issecretvalue(have)) then
+        start, duration = Clean(start), Clean(duration)
+        -- Se apunta para cuando empiece el combate y deje de verse
+        placed[slot] = have and start and duration and duration > 0 and start + duration or nil
+        return have and duration ~= 0 or false
+    end
+    if (placed[slot] or 0) > GetTime() then return true end
+    local okTime, object = pcall(GetTotemDuration, slot)
+    return okTime and object and ShownByCooldownFrame(object) or false
+end
+
+-- El totem que hay que pedir para ese elemento, o nil si ya hay uno: el de la rotacion si esta
+-- en alguna barra; si no, el que el jugador lleva en la barra de totems. Con la barra a la
+-- vista y ese hueco vacio no se pide ninguno, para no parar la rotacion.
+function S.TotemFor(slot, id)
+    if TotemPlaced(slot) then return nil end
+    local display = ns.Display
+    if display.HasButton(NameOf(id)) or not display.HasTotemBar() then return id end
+    return bookByName[display.TotemInBar(slot) or ""]
 end
 
 local function ApiAura(id, unit)
@@ -236,6 +350,10 @@ function S.ComboPoints()
     return points
 end
 
+-- Cazador: los disparos tienen alcance minimo, asi que si uno llega no se esta a melee.
+-- Va antes que Golpe de raptor, que no siempre da la distancia.
+local RANGED_PROBE = { HUNTER = { 75, 3044, 1978 } } -- Disparo automatico, Disparo arcano, Picadura de serpiente
+
 -- Hechizo de melee por clase para medir distancia; el resto usa los 10 m de
 -- CheckInteractDistance
 local MELEE_PROBE = {
@@ -243,6 +361,10 @@ local MELEE_PROBE = {
 }
 
 function S.InMelee()
+    for _, id in ipairs(RANGED_PROBE[ns.class] or {}) do
+        local known = S.Known(id)
+        if known and Clean(C_Spell.IsSpellInRange(known, "target")) == true then return false end
+    end
     local probe = MELEE_PROBE[ns.class] and S.Known(MELEE_PROBE[ns.class])
     if probe then
         local inRange = Clean(C_Spell.IsSpellInRange(probe, "target"))

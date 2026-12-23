@@ -78,6 +78,8 @@ Highlights the next spell of your rotation on your action bar, for the 9 classes
 - **Heal warning**: when your health drops below a threshold (40 % by default), your self-heal or defensive (Flash Heal, Evasion, Shield Wall...) covers the icon and glows red on your bar. Health is hidden from addons in Forever, so the game itself decides when it shows: the addon never reads your health.
 - **Adapts to the situation**: long buffs, weapon imbues and your pet before the pull; big cooldowns saved for elites and bosses; tank trees play their damage tree when solo; AoE, melee/ranged, stealth and shapeshift aware.
 - Also glows on Bartender4, ElvUI and Dominos bars, with the key you set there.
+- Glows on the shaman totem bar and suggests the totems you keep there. Any totem of the same element counts.
+- Reads your macros: they glow for every spell they cast (can be turned off).
 
 ## Commands
 

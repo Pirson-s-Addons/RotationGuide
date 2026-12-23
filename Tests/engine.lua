@@ -72,6 +72,8 @@ local function State(over)
     S.HasPet = function() return S.pet end
     S.InGroup = function() return S.group end
     S.WeaponImbued = function() return S.imbued end
+    S.TotemSlot = function(id) return S.totems and S.totems[id] end
+    S.TotemFor = function(slot, id) if not S.placed[slot] then return S.bar[slot] or id end end
     return S
 end
 local Next = ns.Engine.Next
@@ -89,6 +91,14 @@ check(Next({ { spell = 1, ifUnknown = 2 }, { spell = 3 } }, State()) == 3, "ifUn
 check(Next({ { spell = 1, has = 9, hasStacks = 3 }, { spell = 2 } }, State({ auras = { [9] = true }, stacks = { [9] = 2 } })) == 2, "hasStacks sin llegar")
 check(Next({ { spell = 1, has = 9, hasStacks = 3 }, { spell = 2 } }, State({ auras = { [9] = true }, stacks = { [9] = 3 } })) == 1, "hasStacks lleno")
 check(Next({ { spell = 1, stacksBelow = 5, dur = 1 }, { spell = 2 } }, State({ stacks = { [1] = 5 } })) == 2, "stacksBelow lleno")
+
+-- Totems (1 y 2 son del elemento 1): cualquiera puesto vale; se pide el de la barra del jugador
+local totem = { { spell = 1, missing = true, dur = 10 }, { spell = 3 } }
+check(Next(totem, State({ totems = { [1] = 1 }, placed = {}, bar = {} })) == 1, "totem: elemento libre")
+check(Next(totem, State({ totems = { [1] = 1 }, placed = {}, bar = { 2 } })) == 2, "totem: el de la barra del jugador")
+check(Next(totem, State({ totems = { [1] = 1 }, placed = { true }, bar = {} })) == 3, "totem: otro del mismo elemento no frena")
+check(Next({ { spell = 1 }, { spell = 3 } }, State({ totems = { [1] = 1 }, placed = { true }, bar = {} })) == 1,
+    "totem sin missing (Marea de mana): se pide aunque haya otro")
 
 -- Situaciones
 local prep = { { spell = 1, ooc = true, missing = true }, { spell = 2, noPet = true, ooc = true }, { spell = 3 } }

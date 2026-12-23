@@ -19,6 +19,7 @@ local DEFAULTS = {
     interrupt = true,
     animate = true,
     spellbookTab = true,
+    macros = true,
     point = { "CENTER", "CENTER", 0, -180 },
 }
 ns.DEFAULTS = DEFAULTS
@@ -252,6 +253,7 @@ events:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
 events:RegisterEvent("UPDATE_BINDINGS")
 pcall(events.RegisterEvent, events, "INPUT_DEVICE_INTERFACE_TRANSITION") -- interfaz de mando o de teclado: otras barras
 events:RegisterEvent("UPDATE_MACROS")
+pcall(events.RegisterEvent, events, "UPDATE_MULTI_CAST_ACTIONBAR") -- barra de totems del chaman
 events:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 events:RegisterEvent("PLAYER_TARGET_CHANGED")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -273,7 +275,7 @@ events:SetScript("OnEvent", function(_, event, arg1, _, arg3)
         or event == "TRAIT_CONFIG_UPDATED" or event == "ACTIVE_TALENT_GROUP_CHANGED"
         or event == "GROUP_ROSTER_UPDATE" then
         if ns.db then LoadRotation() end
-    elseif event == "ACTIONBAR_SLOT_CHANGED" or event == "UPDATE_MACROS"
+    elseif event == "ACTIONBAR_SLOT_CHANGED" or event == "UPDATE_MACROS" or event == "UPDATE_MULTI_CAST_ACTIONBAR"
         or event == "UPDATE_SHAPESHIFT_FORMS" or event == "UPDATE_BINDINGS" then
         ns.Display.Refresh()
     elseif event == "INPUT_DEVICE_INTERFACE_TRANSITION" then

@@ -18,6 +18,8 @@ local BARS = {
 
 local buttonsByName = {}
 local keyByName = {}
+local macroButtons = {} -- { name, button, key }: hechizos de una macro que no son el que muestra
+local totemBar = {}     -- elemento (1 fuego, 2 tierra, 3 agua, 4 aire) -> totem puesto en la barra de totems
 local glowing
 
 -- Nombre del comando de enlace de cada barra (para leer su tecla)
@@ -37,11 +39,21 @@ local function KeyText(command)
     return key and GetBindingText(key, "", true) or ""
 end
 
+-- Hechizos conocidos que nombra el texto de la macro de un hueco. El juego no da el numero
+-- de la macro si muestra un hechizo: se busca por su nombre.
+-- ponytail: con dos macros del mismo nombre se lee la primera
+local function MacroSpells(slot)
+    local title = C_ActionBar and C_ActionBar.GetActionText and Clean(C_ActionBar.GetActionText(slot))
+    local index = title and GetMacroIndexByName(title) or 0
+    return index > 0 and ns.State.SpellsInMacro(Clean(GetMacroBody(index))) or nil
+end
+
 -- Hechizos de un hueco: uno, o todos los aprendidos si es un desplegable (sellos, auras,
 -- portales...: la barra de mando los usa mucho)
+-- Segundo valor: los demas hechizos de una macro
 local function SpellNamesInSlot(slot)
     if not slot or not Clean(HasAction(slot)) then return {} end
-    local kind, id = GetActionInfo(slot)
+    local kind, id, subType = GetActionInfo(slot)
     kind, id = Clean(kind), Clean(id)
     if kind == "flyout" and id and C_Flyout and C_Flyout.GetFlyoutInfo then
         local names = {}
@@ -54,7 +66,10 @@ local function SpellNamesInSlot(slot)
         return names
     end
     if kind == "macro" then
-        id = Clean(GetMacroSpell(id))
+        -- Si la macro muestra un hechizo, el id ya es el del hechizo y no el de la macro
+        if Clean(subType) ~= "spell" then id = id and Clean(GetMacroSpell(id)) end
+        local shown = id and C_Spell.GetSpellName(id)
+        return { shown }, ns.db.macros and MacroSpells(slot) or nil
     elseif kind ~= "spell" then
         return {}
     end
@@ -66,6 +81,51 @@ local function AddButton(name, button, key)
     table.insert(buttonsByName[name], button)
     if (keyByName[name] or "") == "" then keyByName[name] = key() end
 end
+
+-- Los hechizos de un hueco, a su boton
+local function AddSlot(slot, button, key)
+    local names, others = SpellNamesInSlot(slot)
+    for _, name in ipairs(names) do AddButton(name, button, key) end
+    for _, name in ipairs(others or {}) do table.insert(macroButtons, { name, button, key }) end
+end
+
+-- Al final: una macro solo brilla por un hechizo que no muestra si no hay otro boton para el
+local function AddMacroButtons()
+    local direct = {}
+    for name in pairs(buttonsByName) do direct[name] = true end
+    for _, entry in ipairs(macroButtons) do
+        if not direct[entry[1]] then AddButton(entry[1], entry[2], entry[3]) end
+    end
+    wipe(macroButtons)
+end
+
+-- Barra de totems de Blizzard: solo la pagina elegida, las otras estan ocultas
+local function ScanTotemBar()
+    local bar = MultiCastActionBarFrame
+    if not (bar and bar:IsShown()) then return end
+    if not bar.RotationGuideHooked and ChangeMultiCastActionPage then
+        bar.RotationGuideHooked = true
+        hooksecurefunc("ChangeMultiCastActionPage", function() C_Timer.After(0, Display.Refresh) end)
+    end
+    local first = ((bar.currentPage or 1) - 1) * 4
+    for i = first + 1, first + 4 do
+        local button = _G["MultiCastActionButton" .. i]
+        if button then
+            AddSlot(button.action, button, function() return KeyText("MULTICASTACTIONBUTTON" .. i) end)
+            local name = SpellNamesInSlot(button.action)[1]
+            if name then totemBar[(button:GetID() - 1) % 4 + 1] = name end
+        end
+    end
+end
+
+-- Para State: el totem que el jugador lleva en su barra para ese elemento, si hay barra
+-- de totems a la vista y si un hechizo esta en algun boton
+function Display.TotemInBar(slot) return totemBar[slot] end
+function Display.HasTotemBar()
+    return MultiCastActionBarFrame and MultiCastActionBarFrame:IsShown()
+        and not (InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled()) or false
+end
+function Display.HasButton(name) return buttonsByName[name] ~= nil end
 
 -- Icono de un boton del mando (PAD1, PADLTRIGGER...) con los dibujos del mando conectado
 local function PadGlyph(key)
@@ -95,11 +155,9 @@ local function ScanGamepadBars()
         local prefix = ""
         for _, mod in ipairs(mods) do prefix = prefix .. PadGlyph(mod) end
         for _, button in ipairs(bar and bar.actionButtons or {}) do
-            for _, name in ipairs(SpellNamesInSlot(button.action)) do
-                AddButton(name, button, function()
-                    return prefix .. PadGlyph(button.ButtonIcon and button.ButtonIcon.mappedButtonKey)
-                end)
-            end
+            AddSlot(button.action, button, function()
+                return prefix .. PadGlyph(button.ButtonIcon and button.ButtonIcon.mappedButtonKey)
+            end)
         end
     end
 end
@@ -107,14 +165,12 @@ end
 local function ScanLibButtons(lib)
     for button in pairs(lib:GetAllButtons()) do
         local kind, slot = button:GetAction()
-        for _, name in ipairs(kind == "action" and SpellNamesInSlot(slot) or {}) do
-            AddButton(name, button, function()
-                local config = button.config or {}
-                local key = config.keyBoundTarget and KeyText(config.keyBoundTarget) or ""
-                if key ~= "" or not button:GetName() then return key end
-                return KeyText(("CLICK %s:%s"):format(button:GetName(), config.keyBoundClickButton or "LeftButton"))
-            end)
-        end
+        AddSlot(kind == "action" and slot or nil, button, function()
+            local config = button.config or {}
+            local key = config.keyBoundTarget and KeyText(config.keyBoundTarget) or ""
+            if key ~= "" or not button:GetName() then return key end
+            return KeyText(("CLICK %s:%s"):format(button:GetName(), config.keyBoundClickButton or "LeftButton"))
+        end)
     end
 end
 
@@ -128,8 +184,10 @@ local function ScanAddonBars()
     end
     for i = 1, Dominos and 168 or 0 do
         local button = _G["DominosActionButton" .. i]
-        for _, name in ipairs(button and SpellNamesInSlot(button:GetAttribute("action")) or {}) do
-            AddButton(name, button, function() return KeyText(button:GetAttribute("commandName") or "") end)
+        if button then
+            AddSlot(button:GetAttribute("action"), button, function()
+                return KeyText(button:GetAttribute("commandName") or "")
+            end)
         end
     end
 end
@@ -137,20 +195,22 @@ end
 function Display.ScanBars()
     wipe(buttonsByName)
     wipe(keyByName)
+    wipe(macroButtons)
+    wipe(totemBar)
     -- Con la interfaz de mando solo cuenta el anillo; con la de teclado, solo sus barras
     -- (las del anillo siguen existiendo ocultas: no se mezclan sus botones con las teclas)
     if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then
-        return ScanGamepadBars()
+        ScanGamepadBars()
+        return AddMacroButtons()
     end
     ScanAddonBars() -- antes: sus teclas mandan sobre las de las barras de Blizzard que esconden
     for _, prefix in ipairs(BARS) do
         for i = 1, 12 do
             local button = _G[prefix .. i]
-            for _, name in ipairs(button and SpellNamesInSlot(button.action) or {}) do
-                AddButton(name, button, function() return KeyText(BINDING[prefix] .. i) end)
-            end
+            if button then AddSlot(button.action, button, function() return KeyText(BINDING[prefix] .. i) end) end
         end
     end
+    ScanTotemBar()
     -- Barra de posturas: auras de paladin, posturas, formas de druida, sigilo
     for i = 1, 10 do
         local button = _G["StanceButton" .. i]
@@ -158,6 +218,7 @@ function Display.ScanBars()
         local name = id and C_Spell.GetSpellName(id)
         if name then AddButton(name, button, function() return KeyText("SHAPESHIFTBUTTON" .. i) end) end
     end
+    AddMacroButtons()
 end
 
 -- Brillos sobre un boton o un icono: rotacion en verde, cura en rojo, interrupcion en azul
