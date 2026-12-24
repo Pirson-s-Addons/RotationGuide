@@ -122,7 +122,7 @@ local function Tags(rule)
     local extra = 0
     for key in pairs(rule) do if ADVANCED[key] then extra = extra + 1 end end
     if extra > 0 then Add(format(L.TAG_EXTRA, extra)) end
-    return #tags > 0 and table.concat(tags, " · ") or L.TAG_ALWAYS
+    return #tags > 0 and table.concat(tags, " • ") or L.TAG_ALWAYS
 end
 
 -- ------------------------------------------
